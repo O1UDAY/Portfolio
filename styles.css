@@ -411,3 +411,4 @@ body.night-page .theme:hover { background: var(--moon); color: var(--night); }
 .note:nth-child(2) { left: 37%; top: 66%; }
 .note:nth-child(2) { left: auto; right: 2%; top: 43%; }
 .note.photo { left: 4%; top: 40%; width: min(9.5rem, 17svh, 22vw); --r: -3deg; }
+@media (min-height: 700px) { .note.photo { top: 43%; } }
