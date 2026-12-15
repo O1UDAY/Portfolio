@@ -24,7 +24,7 @@ export function start(canvas, { stops }) {
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, 1, 500);
-  let theme = THEME.light;
+  const theme = THEME.dark;
   scene.background = new T.Color(theme.board);
   scene.fog = new T.Fog(theme.board, 130, 280);
 
@@ -75,7 +75,8 @@ export function start(canvas, { stops }) {
     m.customProgramCacheKey = () => 'cityWindows';
     return m;
   };
-  const flat = (hex) => new T.MeshStandardMaterial({ color: hex, roughness: .9, metalness: 0 });
+  const flatCache = {};
+  const flat = (hex) => flatCache[hex] || (flatCache[hex] = new T.MeshStandardMaterial({ color: hex, roughness: .9, metalness: 0 }));
 
   const mats = {};
   const mat = (k) => mats[k] || (mats[k] = k === 'ink' ? flat(theme.ink) : cityMat(COL[k]));
@@ -131,34 +132,65 @@ export function start(canvas, { stops }) {
   const floor = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshStandardMaterial({ color: theme.board, roughness: 1 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -1.42; floor.receiveShadow = true; scene.add(floor);
 
-  /* Districts */
-  const at = { dice: [-22, -12], grid: [8, -22], neuro: [36, -8], friday: [34, 16], quant: [6, 24], tools: [-24, 20], study: [-44, 2] };
+  /* Districts. Each project is a landmark of its own, built the way the project works. */
   const districts = [];
+  const at = { dice: [-22, -12], grid: [8, -22], neuro: [36, -8], friday: [34, 16], quant: [6, 24], tools: [-24, 20], study: [-44, 2] };
   const add = (name, build) => { const g = new T.Group(); g.position.set(at[name][0], 0, at[name][1]); scene.add(g); const u = build(g); districts.push({ g, name, update: u || (() => {}) }); };
+  const plaza = (g, w, d, hex = 0x2B1A35) => plain(g, hex, 0, 0, 0, w, .5, d);
+  const glowCache = {};
+  const glowMat = (hex) => glowCache[hex] || (glowCache[hex] = new T.MeshBasicMaterial({ color: hex }));
+  const lit = (parent, hex, x, y, z, w, h, d, own = false) => {
+    const m = new T.Mesh(unit, own ? new T.MeshBasicMaterial({ color: hex }) : glowMat(hex));
+    m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); parent.add(m); return m;
+  };
+  const house = (parent, x, z, s, wallHex, roofHex, door) => {
+    plain(parent, wallHex, x, .5, z, s, s * .8, s);
+    const r = new T.Mesh(roofGeo, flat(roofHex)); r.scale.set(s + .25, s * .6, s + .25); r.position.set(x, .5 + s * .8 + s * .3, z); r.castShadow = true; parent.add(r);
+    if (door) lit(parent, door, x, .5, z + s / 2 + .02, s * .28, s * .42, .06);
+  };
+  const wireBox = (parent, x, y, z, w, h, d, hex) => {
+    const hx = w / 2, hz = d / 2, p = [[-hx, 0, -hz], [hx, 0, -hz], [hx, 0, hz], [-hx, 0, hz], [-hx, h, -hz], [hx, h, -hz], [hx, h, hz], [-hx, h, hz]];
+    const e = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(e.flatMap(([a, b]) => [...p[a], ...p[b]]), 3));
+    const l = new T.LineSegments(geo, new T.LineBasicMaterial({ color: hex, transparent: true, opacity: .75 })); l.position.set(x, y, z); parent.add(l); return l;
+  };
+  const screen = (parent, w, h, x, y, z, draw, size = [512, 400]) => {
+    const cv = document.createElement('canvas'); cv.width = size[0]; cv.height = size[1];
+    const ctx = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); parent.add(m);
+    draw(ctx, size[0], size[1]); tex.needsUpdate = true;
+    return { redraw: (...a) => { draw(ctx, size[0], size[1], ...a); tex.needsUpdate = true; } };
+  };
 
-  /* DICE-FER: a face on a plinth. The expression changes while the identity (the plate) stays the same. */
+  /* DICE-FER: an expression hall. A die-shaped building whose face shows one expression after another, while the building (the identity) never changes. */
   add('dice', (g) => {
-    box(g, 'white', 0, 0, 0, 13, .6, 13);
-    box(g, 'pink', 0, .6, 0, 11, 1, 11);
-    const eyeL = plain(g, theme.ink, -2.6, 1.6, -1.8, 1.3, 1, 1.3), eyeR = plain(g, theme.ink, 2.6, 1.6, -1.8, 1.3, 1, 1.3);
-    const browL = plain(g, theme.ink, -2.6, 1.6, -3.7, 2.6, .8, .5), browR = plain(g, theme.ink, 2.6, 1.6, -3.7, 2.6, .8, .5);
-    plain(g, theme.ink, 0, 1.6, .2, 1, .7, 1.5);
-    const parts = [eyeL, eyeR, browL, browR]; g.userData.ink = parts;
-    const cells = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const m = plain(g, theme.ink, (c - 3) * 1.15, 1.6, 2.4 + r * 1.15, 1, 1, 1); parts.push(m); cells.push({ m, r, c, h: .01 }); }
-    const looks = [
-      { p: ['X.....X', '.X...X.', '..XXX..'], brow: 0, eye: 1 },
-      { p: ['.......', 'XXXXXXX', '.......'], brow: 0, eye: 1 },
-      { p: ['..XXX..', '..X.X..', '..XXX..'], brow: -.7, eye: 1.5 },
-      { p: ['..XXX..', '.X...X.', 'X.....X'], brow: .3, eye: .8 },
+    plaza(g, 16, 16);
+    box(g, 'pink', 0, .5, -.5, 9, 9, 9);
+    [[-3.2, -3.7], [3.2, -3.7], [0, -.5], [-3.2, 2.7], [3.2, 2.7]].forEach(([x, z]) => lit(g, 0xFFB800, x, 9.5, z, 1.1, .32, 1.1));
+    const MOODS = [
+      { brow: 0, eye: 1, mouth: 'smile' }, { brow: 0, eye: 1, mouth: 'flat' }, { brow: -14, eye: 1.45, mouth: 'open' }, { brow: 12, eye: .8, mouth: 'frown' },
     ];
-    let bz = 0, ey = 1;
+    const draw = (c, W, H, mood = MOODS[0], blink = 1) => {
+      c.fillStyle = '#17091D'; c.fillRect(0, 0, W, H);
+      c.strokeStyle = '#FFB800'; c.fillStyle = '#FFB800'; c.lineCap = 'round'; c.lineWidth = 16;
+      c.strokeRect(10, 10, W - 20, H - 20);
+      [-1, 1].forEach((s) => {
+        const ex = W / 2 + s * 112, ey = H * .42, r = 30 * mood.eye;
+        c.fillRect(ex - r, ey - r * blink, r * 2, r * 2 * blink);
+        c.beginPath(); c.moveTo(ex - 52, ey - 78 + mood.brow * s * -1 * .5); c.lineTo(ex + 52, ey - 78 + mood.brow * s * .5); c.stroke();
+      });
+      c.beginPath();
+      if (mood.mouth === 'smile') c.arc(W / 2, H * .62, 84, .15 * Math.PI, .85 * Math.PI);
+      else if (mood.mouth === 'frown') c.arc(W / 2, H * .86, 84, 1.15 * Math.PI, 1.85 * Math.PI);
+      else if (mood.mouth === 'open') c.ellipse(W / 2, H * .76, 46, 56, 0, 0, Math.PI * 2);
+      else { c.moveTo(W / 2 - 80, H * .76); c.lineTo(W / 2 + 80, H * .76); }
+      c.stroke();
+    };
+    const face = screen(g, 7.6, 6.0, 0, 5.2, 4.02, draw);
+    let key = '';
     return (t) => {
-      const L = looks[Math.floor(t / 2.4) % looks.length];
-      cells.forEach((k) => { const want = L.p[k.r][k.c] === 'X' ? .75 : .01; k.h += (want - k.h) * .12; k.m.scale.y = k.h; k.m.position.y = 1.6 + k.h / 2; });
-      bz += (L.brow - bz) * .1; ey += (L.eye - ey) * .1;
-      const blink = (t % 3.6) > 3.45 ? .12 : 1;
-      [eyeL, eyeR].forEach((m) => { m.scale.set(1.3 * ey, 1, 1.3 * ey * blink); });
-      browL.position.z = browR.position.z = -3.7 + bz;
+      const i = Math.floor(t / 2.6) % MOODS.length, blink = (t % 2.6) > 2.45 ? .12 : 1, k = i + ':' + blink;
+      if (k !== key) { key = k; face.redraw(MOODS[i], blink); }
     };
   });
 
@@ -185,65 +217,107 @@ export function start(canvas, { stops }) {
     };
   });
 
-  /* NeuroPredict: people as points. Synthetic neighbours (SMOTE) slide between rare points so the rare group is not drowned out. */
+  /* NeuroPredict: a screening clinic and its neighbourhood. People are houses. Rare cases (pink roofs) are few, so new
+     homes (SMOTE) appear along the paths between them, which gives the model more of the rare group to learn from. */
   add('neuro', (g) => {
     const R = rand(5);
-    box(g, 'white', 0, 0, 0, 15, .5, 15);
-    const pts = [];
-    for (let i = 0; i < 21; i++) { const rare = i < 6, x = (R() - .5) * 12, z = (R() - .5) * 12, y = 1.2 + R() * 4.2; pts.push({ x, y, z, rare }); box(g, 'grey', x, .5, z, .14, y - .5, .14); rare ? box(g, 'pink', x - .4, y - .4, z - .4, .8, .8, .8) : plain(g, theme.ink, x - .4, y - .4, z - .4, .8, .8, .8); }
-    const rare = pts.filter((p) => p.rare), pairs = rare.map((p) => { let b = null, d = 1e9; rare.forEach((q) => { if (q !== p) { const e = (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2; if (e < d) { d = e; b = q; } } }); return [p, b]; });
-    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(pairs.flatMap(([a, b]) => [a.x, a.y, a.z, b.x, b.y, b.z]), 3));
-    const lines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: theme.line, transparent: true, opacity: .55 })); g.add(lines); g.userData.lines = lines;
-    const syn = pairs.map(([a, b], i) => ({ a, b, i, m: box(g, 'mint', 0, 0, 0, .7, .7, .7) }));
-    return (t) => syn.forEach((s) => { const k = ease(((t * .3 + s.i * .19) % 1)); s.m.position.set(mix(s.a.x, s.b.x, k), mix(s.a.y, s.b.y, k), mix(s.a.z, s.b.z, k)); const sc = .35 + .65 * Math.sin(k * Math.PI); s.m.scale.setScalar(.2 + .6 * sc); });
+    plaza(g, 18, 18);
+    box(g, 'white', -4.6, .5, -4.6, 6.4, 3.4, 4.6);
+    box(g, 'mint', -4.6, 3.9, -4.6, 3.6, 1.4, 3);
+    lit(g, 0xFFB800, -4.6, 5.3, -4.6, 2.6, .5, .8); lit(g, 0xFFB800, -4.6, 5.3, -4.6, .8, .5, 2.6);
+    const homes = [];
+    for (let tries = 0; homes.length < 21 && tries < 400; tries++) {
+      const x = (R() - .5) * 15, z = (R() - .5) * 15;
+      if (x < 0.5 && z < 0.5) continue;
+      if (homes.some((p) => Math.hypot(p.x - x, p.z - z) < 2.5)) continue;
+      homes.push({ x, z, rare: homes.length < 6 });
+    }
+    homes.forEach((p) => p.rare ? house(g, p.x, p.z, 1.5, 0xFFC9D4, 0xDE8A9F, 0xFFB800) : house(g, p.x, p.z, 1.4, 0x6F5E7C, 0x3F3050));
+    const rare = homes.filter((p) => p.rare), pairs = [];
+    rare.forEach((p) => { let b = null, d = 1e9; rare.forEach((q) => { if (q !== p) { const e = Math.hypot(p.x - q.x, p.z - q.z); if (e < d) { d = e; b = q; } } }); if (b && !pairs.some(([x, y]) => x === b && y === p)) pairs.push([p, b]); });
+    pairs.forEach(([a, b]) => { const len = Math.hypot(a.x - b.x, a.z - b.z), m = lit(g, 0xB4E3CC, (a.x + b.x) / 2, .5, (a.z + b.z) / 2, len, .08, .22); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); });
+    const syn = pairs.map(([a, b], i) => ({ a, b, i, m: lit(g, 0xB4E3CC, 0, .9, 0, .8, .8, .8, true) }));
+    return (t) => syn.forEach((s) => { const k = ease((t * .28 + s.i * .23) % 1); s.m.position.set(mix(s.a.x, s.b.x, k), 1.2 + .25 * Math.sin(t * 3 + s.i), mix(s.a.z, s.b.z, k)); s.m.scale.setScalar(.35 + .5 * Math.sin(k * Math.PI)); });
   });
 
-  /* FRIDAY: revenue by month, then a check mark that appears only when a number was really calculated. */
+  /* FRIDAY: revenue by month as a row of towers. The outlines show last month, so a fall is a gap you can see.
+     Three lamps light up one by one, only when a figure was really calculated. */
   add('friday', (g) => {
-    box(g, 'white', 0, 0, 0, 20, .5, 10);
-    const hs = [4, 4.7, 5.3, 5.8, 3.7, 2.9, 2.4], bars = hs.map((h, i) => ({ h, m: box(g, i < 4 ? 'mint' : 'pink', (i - 3) * 2.5, .5, -.6, 1.9, h, 3.2) }));
-    const proof = [0, 1, 2].map((i) => plain(g, theme.ink, (i - 1) * 2.3, .5, 3.4, 1.3, .5, 1)); g.userData.ink = proof;
-    return (t) => { bars.forEach((b, i) => { b.m.scale.y = b.h * (i > 3 ? .9 + .1 * Math.sin(t * 1.6 + i) : 1); b.m.position.y = .5 + b.m.scale.y / 2; }); proof.forEach((p, i) => { const on = ((t * .8) % 3.6) > i + .4; p.scale.y = on ? 1.6 : .5; p.position.y = .5 + p.scale.y / 2; }); };
+    const R = rand(41);
+    plaza(g, 26, 12);
+    const now = [5, 6.4, 7.6, 8.6, 5.6, 4.1, 3.2], was = [4.6, 5.6, 6.5, 7.2, 7.3, 6.4, 5.7];
+    now.forEach((h, i) => {
+      const x = (i - 3) * 3.4;
+      building(g, i < 4 ? 'mint' : 'pink', x, .5, -.8, 2.5, h, 3.2, R);
+      wireBox(g, x, .5, -.8, 2.8, was[i], 3.5, 0xFFFFFF);
+    });
+    plain(g, 0x5B4B66, -4.4, .5, 4.4, .3, 3.6, .3); plain(g, 0x5B4B66, 4.4, .5, 4.4, .3, 3.6, .3); plain(g, 0x5B4B66, 0, 3.9, 4.4, 9.2, .3, .3);
+    const lamps = [-2.4, 0, 2.4].map((x) => lit(g, 0x6BAE8F, x, 2.7, 4.4, 1.1, 1.1, .5, true));
+    return (t) => lamps.forEach((m, i) => { const on = ((t * .8) % 3.6) > i + .4; m.material.color.setHex(on ? 0x7CFFB2 : 0x2C4A3B); m.scale.y = on ? 1.1 : .8; });
   });
 
-  /* QuantWeb: candlesticks, two moving averages, and a playhead that sweeps across as the backtest runs. */
+  /* QuantWeb: an exchange. Every candle is a tower: the stem is the price range, the coloured block is open to close.
+     Two skyways are the moving averages, and a beam sweeps across as the backtest runs. */
   add('quant', (g) => {
-    const R = rand(23), n = 21, step = 1.05, x0 = -(n - 1) * step / 2, base = 1;
-    box(g, 'white', 0, 0, 0, n * step + 3, .6, 5);
-    let p = 7; const prices = [p]; for (let i = 1; i <= n; i++) { p = Math.max(3, p + (R() - .46) * 2.2); prices.push(p); }
+    const R = rand(23), n = 21, step = 1.18, x0 = -(n - 1) * step / 2, k = .62;
+    plaza(g, n * step + 3, 10);
+    box(g, 'mid', 0, .5, -3.6, n * step + 1, 2.2, 1.6); lit(g, 0xFFB800, 0, 2.2, -2.78, n * step + 1, .28, .06);
+    let p = 7; const prices = [p]; for (let i = 1; i <= n; i++) { p = Math.max(3.4, p + (R() - .46) * 2.2); prices.push(p); }
     const close = [];
     for (let i = 0; i < n; i++) {
-      const o = prices[i], c = prices[i + 1], lo = Math.min(o, c), hi = Math.max(o, c); close.push(c);
-      box(g, c >= o ? 'mint' : 'pink', x0 + i * step, base + lo * .6, 0, .85, Math.max(.4, (hi - lo) * .6), .85);
-      plain(g, theme.ink, x0 + i * step - .06, base + (lo - .6 * R()) * .6, -.06, .12, (hi - lo + 1.2) * .6, .12);
+      const o = prices[i], c = prices[i + 1], lo = Math.min(o, c), hi = Math.max(o, c), x = x0 + i * step; close.push(c);
+      box(g, 'grey', x, .5, 0, .5, lo * k, .5);
+      box(g, c >= o ? 'mint' : 'pink', x, .5 + lo * k, 0, .95, Math.max(.6, (hi - lo) * k), .95);
+      plain(g, 0xE9E4EC, x - .05, .5 + hi * k, -.05, .1, .9, .1);
     }
     const ma = (len) => close.map((_, i) => { const a = close.slice(Math.max(0, i - len + 1), i + 1); return a.reduce((s, v) => s + v, 0) / a.length; });
-    const ribbon = (vals, k, w) => { for (let i = 0; i < n - 1; i++) { const ax = x0 + i * step, ay = base + vals[i] * .6 + .45, bx = x0 + (i + 1) * step, by = base + vals[i + 1] * .6 + .45; const m = k === 'ink' ? plain(g, theme.ink, 0, 0, 1.0, Math.hypot(bx - ax, by - ay) + .1, w, w) : box(g, k, 0, 0, 1.0, Math.hypot(bx - ax, by - ay) + .1, w, w); m.position.set((ax + bx) / 2, (ay + by) / 2, 1.0); m.rotation.z = Math.atan2(by - ay, bx - ax); } };
-    ribbon(ma(4), 'marigold', .22); ribbon(ma(9), 'ink', .22);
-    const head = box(g, 'white', 0, .6, 1.8, .18, 14, .18);
+    const ribbon = (vals, hex, z) => { for (let i = 0; i < n - 1; i++) { const ax = x0 + i * step, ay = .5 + vals[i] * k + 1.5, bx = x0 + (i + 1) * step, by = .5 + vals[i + 1] * k + 1.5; const m = lit(g, hex, 0, 0, z, Math.hypot(bx - ax, by - ay) + .1, .22, .22); m.position.set((ax + bx) / 2, (ay + by) / 2, z); m.rotation.z = Math.atan2(by - ay, bx - ax); } };
+    ribbon(ma(4), 0xFFB800, 1.3); ribbon(ma(9), 0xFFFFFF, 1.3);
+    const head = lit(g, 0xFFFFFF, 0, .5, 1.3, .12, 9, 3.6);
     return (t) => { head.position.x = x0 + (((t * .12) % 1) * (n - 1)) * step; };
   });
 
-  /* The tools: one row of blocks for each group of tools and courses. */
+  /* The tools: a container yard. One colour of container for each group of tools and courses, and a crane that keeps moving boxes. */
   add('tools', (g) => {
-    const R = rand(31), rows = [['marigold', 4], ['pink', 5], ['mint', 4], ['white', 4], ['grey', 5]], bl = [];
-    box(g, 'white', 0, 0, 0, 16, .5, 17);
-    rows.forEach(([k, cnt], r) => { for (let i = 0; i < cnt; i++) { const h = .9 + R() * 1.6; bl.push({ m: box(g, k, (i - (cnt - 1) / 2) * 2.6, .5, (r - 2) * 3.1, 2.1, h, 2.1), h, ph: R() * 6 }); } });
-    return (t) => bl.forEach((b) => { const s = 1 + .16 * Math.sin(t * 1.1 + b.ph); b.m.scale.y = b.h * s; b.m.position.y = .5 + b.h * s / 2; });
+    const R = rand(31), rows = [['marigold', 4], ['pink', 5], ['mint', 4], ['white', 4], ['grey', 5]];
+    plaza(g, 20, 18);
+    rows.forEach(([k, cnt], r) => { for (let i = 0; i < cnt; i++) { const lv = 1 + Math.floor(R() * 3); for (let j = 0; j < lv; j++) plain(g, COL[k], (i - (cnt - 1) / 2) * 3.0, .5 + j * .98, (r - 2) * 3.1, 2.7, .9, 1.2); } });
+    [-9.2, 9.2].forEach((x) => { plain(g, 0x5B4B66, x, .5, -8, .45, 8, .45); plain(g, 0x5B4B66, x, .5, 8, .45, 8, .45); });
+    plain(g, 0x5B4B66, -9.2, 8.5, 0, .45, .45, 16.4); plain(g, 0x5B4B66, 9.2, 8.5, 0, .45, .45, 16.4);
+    const trolley = new T.Group(); g.add(trolley);
+    plain(trolley, 0x8F849A, 0, 8.9, 0, 18.8, .5, .7);
+    const load = new T.Group(); trolley.add(load);
+    plain(load, 0x24102B, 0, 5.2, 0, .12, 3.7, .12); plain(load, COL.marigold, 0, 4.3, 0, 2.7, .9, 1.2);
+    return (t) => { trolley.position.z = Math.sin(t * .32) * 6.4; load.position.x = Math.sin(t * .47) * 5.4; };
   });
 
-  /* Studying: three steps, each taller than the last. */
+  /* Studying: the IIT Kanpur campus. Two wings for school (93.4% and 93.2%) and a clock tower for the degree. */
   add('study', (g) => {
-    box(g, 'white', 0, 0, 0, 17, .5, 8);
-    box(g, 'pink', -5, .5, 0, 4.6, 2.2, 4.6); box(g, 'marigold', 0, .5, 0, 4.6, 4.4, 4.6); box(g, 'mint', 5, .5, 0, 4.6, 6.8, 4.6);
-    return null;
+    const R = rand(7), clock = (c, W, H, t = 0) => {
+      c.fillStyle = '#F5EEF7'; c.fillRect(0, 0, W, H); c.strokeStyle = '#24102B'; c.fillStyle = '#24102B'; c.lineCap = 'round';
+      c.lineWidth = 8; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 14, 0, Math.PI * 2); c.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.lineWidth = i % 3 ? 5 : 10; c.beginPath(); c.moveTo(W / 2 + Math.sin(a) * (W / 2 - 38), H / 2 - Math.cos(a) * (W / 2 - 38)); c.lineTo(W / 2 + Math.sin(a) * (W / 2 - 24), H / 2 - Math.cos(a) * (W / 2 - 24)); c.stroke(); }
+      const hand = (a, len, w) => { c.lineWidth = w; c.beginPath(); c.moveTo(W / 2, H / 2); c.lineTo(W / 2 + Math.sin(a) * len, H / 2 - Math.cos(a) * len); c.stroke(); };
+      hand(t / 43200 * Math.PI * 2, W * .26, 9); hand(t / 3600 * Math.PI * 2, W * .38, 6);
+    };
+    plaza(g, 22, 13);
+    box(g, 'mint', 0, .5, -2.2, 3.6, 12.4, 3.6);
+    plain(g, 0xFFB800, 0, 12.9, -2.2, 3.9, .5, 3.9);
+    const roof = new T.Mesh(roofGeo, flat(0xC48600)); roof.scale.set(3.6, 2.2, 3.6); roof.position.set(0, 13.4 + 1.1, -2.2); roof.castShadow = true; g.add(roof);
+    const face = screen(g, 2.5, 2.5, 0, 10.2, -.38, clock, [256, 256]);
+    building(g, 'pink', -7.6, .5, -1.5, 4.6, 3.2, 4.2, R);
+    building(g, 'marigold', 7.6, .5, -1.5, 4.6, 5.6, 4.2, R);
+    plain(g, 0x2F5E4A, 0, .5, 3.4, 11, .12, 4.6);
+    [[-4.2, 3.4], [4.2, 3.4], [-1.8, 4.6], [1.8, 4.2]].forEach(([x, z], i) => { plain(g, 0x7A5C4A, x, .5, z, .2, .8, .2); const c = new T.Mesh(coneGeo, flat([0x5AA47F, 0x6BAE8F, 0x3F8F6B][i % 3])); c.scale.set(.9, 1.7, .9); c.position.set(x, 1.3 + .85, z); c.castShadow = true; g.add(c); });
+    let sec = -1;
+    return (t) => { const s = Math.floor(t * 4); if (s !== sec) { sec = s; face.redraw(t * 30); } };
   });
 
   /* The city between the districts: towers that step back, mid-rise blocks with roof tanks, and houses with pitched roofs.
      Each kind is one instanced mesh, so hundreds of buildings cost a handful of draw calls. */
   const R = rand(3), walls = [], caps = [], roofs = [], tanks = [], aerials = [], plants = [], trunks = [], crowns = [];
-  const wallCols = [COL.grey, COL.grey, COL.white, COL.white, COL.pink, COL.mint, 0xCDBFD6, COL.marigold, 0x6F5E7C];
-  const roofCols = [0xDE8A9F, 0xC48600, 0x6BAE8F, 0xAFA3B7];
+  const wallCols = [0x4A3A57, 0x3D2E4A, 0x5B4B66, 0x6F5E7C, 0x46304F, 0x365A52, 0x5A3F4F, 0x6B5B3A, 0x52445E];
+  const roofCols = [0x8A4A5E, 0x7A5A1E, 0x3F6E59, 0x5B4B66];
   const nearDistrict = (x, z, pad) => Object.values(at).some(([ax, az]) => Math.hypot(x - ax, z - az) < pad);
   const wall = (x, y, z, w, h, d, c) => walls.push({ p: [x, y + h / 2, z], s: [w, h, d], c });
   for (let x = -51; x <= 51; x += PITCH) for (let z = -39; z <= 39; z += PITCH) {
@@ -313,7 +387,7 @@ export function start(canvas, { stops }) {
     const e = elev * Math.PI / 180;
     return { pos: new T.Vector3(cx + Math.sin(az) * dist * Math.cos(e), dist * Math.sin(e), cz + Math.cos(az) * dist * Math.cos(e)), look: new T.Vector3(cx, ly, cz) };
   };
-  const SPEC = { dice: [8, 30, .2, 7], grid: [14.5, 40, -.28, 1.5], neuro: [8.5, 30, .25, 5], friday: [11, 31, -.22, 1.5], quant: [12.5, 34, .2, 5], tools: [9.5, 31, -.25, 1.5], study: [9.5, 27, .28, 3] };
+  const SPEC = { dice: [9, 22, .18, 5.5], grid: [14.5, 40, -.28, 1.5], neuro: [10.5, 34, .25, 2], friday: [13.5, 27, -.2, 3.5], quant: [14, 28, .18, 3.5], tools: [11, 34, -.25, 3], study: [12, 22, .24, 5.5] };
   const defaultLayout = stops.map(() => ({ free: innerWidth * .45, dx: 0 }));
   let layout = defaultLayout, keys = [];
   const buildKeys = () => {
@@ -331,18 +405,8 @@ export function start(canvas, { stops }) {
   /* Size, theme, pointer */
   const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); buildKeys(); };
   size(); addEventListener('resize', size);
-  const setTheme = (dark) => {
-    theme = dark ? THEME.dark : THEME.light;
-    scene.background.setHex(theme.board); scene.fog.color.setHex(theme.board);
-    hemi.intensity = dark ? .55 : 1.0; sun.intensity = dark ? 1.15 : 1.95; night.value = dark ? 1 : 0;
-    mats.ink && mats.ink.color.setHex(theme.ink);
-    districts.forEach(({ g }) => { (g.userData.ink || []).forEach((m) => m.material.color.setHex(theme.ink)); g.userData.lines && g.userData.lines.material.color.setHex(theme.line); });
-    slab.material.color.setHex(theme.slab); floor.material.color.setHex(theme.board);
-    drawMap(); mapTex.needsUpdate = true;
-  };
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
-  setTheme(isDark());
-  new MutationObserver(() => setTheme(isDark())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  /* This world is dark only: a night city. */
+  hemi.intensity = .72; sun.intensity = 1.3; night.value = 1;
   let mx = 0, my = 0; addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
 
   /* The loop. u is the (fractional) stop the page has scrolled to. */

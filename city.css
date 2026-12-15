@@ -71,3 +71,8 @@ body.city:not(.three) .project .tile-art { display: block; height: 15rem; margin
 }
 body.city .bg-grey { background: var(--grey); }
 body.city .project.bg-ink em { background: var(--white); color: var(--ink); }
+/* Narrow laptop windows: keep the cards slim so every landmark has room beside them. */
+body.three .card { width: min(35rem, 44vw); }
+body.three .hero-card { width: min(41rem, 50vw); }
+body.three .hero-card .wins { grid-template-columns: 1fr; }
+@media (min-width: 1280px) { body.three .hero-card .wins { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
