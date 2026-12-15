@@ -14,87 +14,88 @@
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#FFB800">
 <script>(() => { let t; try { t = localStorage.theme; } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; })();</script>
-<script>/* Animation 13: a short name card on the first visit of a session. It lifts away by itself even if the rest of the page fails. */
-(() => { try { if (sessionStorage.intro || matchMedia('(prefers-reduced-motion: reduce)').matches || (performance.getEntriesByType('navigation')[0] || {}).type !== 'navigate') return; sessionStorage.intro = 1; } catch { return; } const r = document.documentElement; r.classList.add('intro'); r.style.setProperty('--wait', '.8s'); setTimeout(() => r.classList.add('intro-out'), 700); setTimeout(() => r.classList.remove('intro', 'intro-out'), 1300); })();</script>
+<script>(() => { try { if (!sessionStorage.seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('loading'); } catch {} })();</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFB800'/%3E%3Cpath d='M8 7v10a8 8 0 0 0 16 0V7' fill='none' stroke='%2324102B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css">
 </head>
-<body class="home">
+<body class="site home">
+<div id="loader" aria-hidden="true"><p>Opening the portfolio</p><b>000</b><i></i></div>
 <a class="skip" href="#main">Skip to content</a>
 <nav class="nav" aria-label="Main">
   <a href="index.html" class="nav-name">Uday Meena</a>
-  <a href="index.html" aria-current="page">About</a>
   <a href="projects.html">Projects</a>
-  <a href="#contact">Contact</a>
+  <a href="contact.html">Contact</a>
   <button class="theme" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
 </nav>
 <main id="main">
 <header class="hero">
-  <h1>Uday Meena</h1>
-  <div class="hero-row">
-    <div class="hero-say">
-      <p class="hero-big">I build machine learning models and the software around them.</p>
-      <p>I'm in my final year at IIT Kanpur, looking for work in software, machine learning and data.</p>
-      <p class="hero-links"><a href="projects.html">See my projects</a> <a href="resume.pdf">Read my resume</a></p>
-    </div>
-    <!-- Your picture: save it in this folder as photo.jpg and it appears here. -->
-    <div class="pic lift"><img src="photo.jpg" alt="Uday Meena"></div>
-    <ul class="hero-wins">
-      <li><a class="lift bg-pink" href="work/gridlock.html"><strong>National semi-finalist</strong>Flipkart GridLock 2.0, for forecasting traffic</a></li>
-      <li><a class="lift bg-ink" href="work/quantweb.html"><strong>Best Summer Project</strong>IIT Kanpur, for a trading strategy tester</a></li>
-      <li><a class="lift bg-white" href="work/friday.html"><strong>Through to round two</strong>Accenture Innovation Challenge, for explaining revenue</a></li>
-    </ul>
+  <div class="chrome"><span>Final year, IIT Kanpur</span><span>Looking for work in software, machine learning and data</span></div>
+  <h1 class="mega"><span>Uday</span><span>Meena</span></h1>
+  <div class="orb" aria-hidden="true">
+    <svg class="ring" viewBox="0 0 400 400"><defs><path id="rp" d="M200,200 m-172,0 a172,172 0 1,1 344,0 a172,172 0 1,1 -344,0"/></defs><text><textPath href="#rp" textLength="1070" lengthAdjust="spacing">Machine learning  •  Software  •  Data science  •  Data analysis  •  </textPath></text></svg>
+    <canvas></canvas>
+  </div>
+  <ul class="notes">
+    <li class="note"><strong>National semi-finalist</strong>Flipkart GridLock 2.0, for forecasting traffic</li>
+    <li class="note"><strong>Best Summer Project</strong>IIT Kanpur, for a trading strategy tester</li>
+    <li class="note photo"><img src="photo.jpg" alt="Uday Meena" width="560" height="700"></li>
+    <li class="note"><strong>Through to round two</strong>Accenture Innovation Challenge, for explaining revenue</li>
+  </ul>
+  <div class="hero-foot">
+    <div><p class="big">I build machine learning models and the software around them.</p><p>I'm in my final year at IIT Kanpur, looking for work in software, machine learning and data.</p></div>
+    <p class="buttons"><a class="btn" href="projects.html">See my projects</a> <a class="btn quiet" href="resume.pdf">Read my resume</a> <a class="btn quiet" href="contact.html">Contact</a></p>
   </div>
 </header>
 
-<section class="roles">
-  <h2>Start with the work that fits your role</h2>
-  <ul>
-    <li class="lift bg-pink" data-tile="dice"><span class="tile-art" aria-hidden="true"></span><h3>Machine learning</h3><p><a href="work/dice-fer.html">DICE-FER</a> trains neural networks in PyTorch to read expressions without learning faces.</p></li>
-    <li class="lift bg-grey" data-tile="grid"><span class="tile-art" aria-hidden="true"></span><h3>Data science</h3><p><a href="work/gridlock.html">GridLock</a> combines five models to forecast traffic. <a href="work/neuropredict.html">NeuroPredict</a> screens for autism from ten questions.</p></li>
-    <li class="lift bg-mint" data-tile="friday"><span class="tile-art" aria-hidden="true"></span><h3>Data analysis</h3><p><a href="work/friday.html">FRIDAY</a> works out why revenue fell and shows the evidence.</p></li>
-    <li class="lift bg-ink" data-tile="quant"><span class="tile-art" aria-hidden="true"></span><h3>Software development</h3><p><a href="work/quantweb.html">QuantWeb</a> is a Django web app that tests trading strategies. I also worked on FRIDAY's API and front end.</p></li>
-  </ul>
+<section class="statement night" aria-label="About">
+  <p>Five projects, each with a model you can play with.</p>
+  <small>Pick the one that fits the role, then move the sliders and see what it does.</small>
 </section>
 
-<section class="toolkit">
-  <h2>What I work with</h2>
+<section class="work" id="work">
+  <h2 class="label">Start with the work that fits your role</h2>
+  <div class="rows">
+    <a class="row" data-c="pink" data-tile="dice" href="work/dice-fer.html"><h3>An expression reader that ignores who you are</h3><p><b>Machine learning</b>DICE-FER trains neural networks in PyTorch to read expressions without learning faces. 100% on CK+48, 83% on RAF-DB, 73% on AffectNet.</p><span class="tile-art" aria-hidden="true"></span></a>
+    <a class="row" data-c="grey" data-tile="grid" href="work/gridlock.html"><h3>Forecasting city traffic with five models</h3><p><b>Data science</b>GridLock combines five models to forecast traffic. National semi-finalist, Flipkart GridLock 2.0.</p><span class="tile-art" aria-hidden="true"></span></a>
+    <a class="row" data-c="marigold" data-tile="neuro" href="work/neuropredict.html"><h3>Screening for autism from ten questions</h3><p><b>Data science</b>NeuroPredict. Random forest, 82% accurate on unseen people.</p><span class="tile-art" aria-hidden="true"></span></a>
+    <a class="row" data-c="mint" data-tile="friday" href="work/friday.html"><h3>Finding out why revenue fell</h3><p><b>Data analysis</b>FRIDAY works out why revenue fell and shows the evidence. 72% of answers need no language model.</p><span class="tile-art" aria-hidden="true"></span></a>
+    <a class="row" data-c="night" data-tile="quant" href="work/quantweb.html"><h3>A backtester for strategies you write yourself</h3><p><b>Software development</b>QuantWeb is a Django web app that tests trading strategies. Best Summer Project, SnT Council, IIT Kanpur. I also worked on FRIDAY's API and front end.</p><span class="tile-art" aria-hidden="true"></span></a>
+  </div>
+  <p class="more"><a class="btn quiet" href="projects.html">All projects</a></p>
+</section>
+
+<section class="tools" id="tools">
+  <h2 class="label">What I work with</h2>
   <dl>
-    <div><dt>Languages</dt><dd class="bg-marigold">Python</dd><dd class="bg-marigold">C++</dd><dd class="bg-marigold">C</dd><dd class="bg-marigold">JavaScript</dd></div>
-    <div><dt>Machine learning</dt><dd class="bg-pink">PyTorch</dd><dd class="bg-pink">scikit-learn</dd><dd class="bg-pink">XGBoost</dd><dd class="bg-pink">LightGBM</dd><dd class="bg-pink">CatBoost</dd></div>
-    <div><dt>Data</dt><dd class="bg-mint">Pandas</dd><dd class="bg-mint">NumPy</dd><dd class="bg-mint">Matplotlib</dd><dd class="bg-mint">Plotly</dd></div>
-    <div><dt>Software</dt><dd class="bg-white">Django</dd><dd class="bg-white">HTML</dd><dd class="bg-white">CSS</dd><dd class="bg-white">Git</dd></div>
-    <div><dt>Courses</dt><dd class="bg-grey">AI, machine learning and deep learning</dd><dd class="bg-grey">Fundamentals of computing</dd><dd class="bg-grey">Linear algebra</dd><dd class="bg-grey">Real analysis</dd><dd class="bg-grey">Differential equations</dd></div>
+    <div style="--c: var(--marigold)"><dt>Languages</dt><div class="items"><dd>Python</dd><dd>C++</dd><dd>C</dd><dd>JavaScript</dd></div></div>
+    <div style="--c: var(--pink)"><dt>Machine learning</dt><div class="items"><dd>PyTorch</dd><dd>scikit-learn</dd><dd>XGBoost</dd><dd>LightGBM</dd><dd>CatBoost</dd></div></div>
+    <div style="--c: var(--mint)"><dt>Data</dt><div class="items"><dd>Pandas</dd><dd>NumPy</dd><dd>Matplotlib</dd><dd>Plotly</dd></div></div>
+    <div style="--c: var(--white)"><dt>Software</dt><div class="items"><dd>Django</dd><dd>HTML</dd><dd>CSS</dd><dd>Git</dd></div></div>
+    <div class="course" style="--c: var(--grey)"><dt>Courses</dt><div class="items"><dd>AI, machine learning and deep learning</dd><dd>Fundamentals of computing</dd><dd>Linear algebra</dd><dd>Real analysis</dd><dd>Differential equations</dd></div></div>
   </dl>
 </section>
 
-<section class="studying">
-  <h2>Studying</h2>
-  <ol>
-    <li class="lift bg-pink"><span>2020</span><div><strong>93.4%</strong><p>Class 10, CBSE<br>Sophia Senior Secondary School, Kota</p></div></li>
-    <li class="lift bg-marigold"><span>2022</span><div><strong>93.2%</strong><p>Class 12, CBSE<br>Sophia Senior Secondary School, Kota</p></div></li>
-    <li class="lift bg-mint"><span>2023 to now</span><div><strong>IIT Kanpur</strong><p>B.Tech in Mechanical Engineering<br>CPI 7.5 out of 10</p></div></li>
+<section class="studying night" id="studying">
+  <h2 class="label">Studying</h2>
+  <ol class="edu">
+    <li style="--c: #FFC9D4"><span>2020</span><strong>93.4%</strong><p>Class 10, CBSE<br>Sophia Senior Secondary School, Kota</p></li>
+    <li style="--c: #FFB800"><span>2022</span><strong>93.2%</strong><p>Class 12, CBSE<br>Sophia Senior Secondary School, Kota</p></li>
+    <li style="--c: #B4E3CC"><span>2023 to now</span><strong>IIT Kanpur</strong><p>B.Tech in Mechanical Engineering<br>CPI 7.5 out of 10</p></li>
   </ol>
 </section>
-
-<nav class="onward" aria-label="Continue">
-  <a href="projects.html" class="bg-pink"><span class="onward-words"><strong>Projects</strong><span>Five things I've built, each with a model you can play with</span></span>
-    <span class="fan" aria-hidden="true"><span class="bg-mint" data-tile="friday"><span class="tile-art" aria-hidden="true"></span></span><span class="bg-white" data-tile="dice"><span class="tile-art" aria-hidden="true"></span></span><span class="bg-ink" data-tile="quant"><span class="tile-art" aria-hidden="true"></span></span><span class="bg-grey" data-tile="grid"><span class="tile-art" aria-hidden="true"></span></span><span class="bg-marigold" data-tile="neuro"><span class="tile-art" aria-hidden="true"></span></span></span></a>
-</nav>
 </main>
-<footer class="contact" id="contact">
-  <h2>Write or call</h2>
-  <div class="reach">
-    <a href="mailto:meenauday391@gmail.com">meenauday391@gmail.com</a>
-    <a href="mailto:muday23@iitk.ac.in">muday23@iitk.ac.in</a>
-    <a href="tel:+919024623213">+91 90246 23213</a>
-  </div>
-  <p><a href="https://github.com/O1UDAY">GitHub</a> <a href="https://www.linkedin.com/in/uday-meena-420202314/">LinkedIn</a> <a href="resume.pdf">Resume</a></p>
+<footer class="foot night">
+  <span class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <a class="foot-cta" href="contact.html"><strong>Write or call</strong><span>meenauday391@gmail.com</span></a>
+  <p class="foot-links"><a href="https://github.com/O1UDAY">GitHub</a> <a href="https://www.linkedin.com/in/uday-meena-420202314/">LinkedIn</a> <a href="resume.pdf">Resume</a> <span>Uday Meena</span></p>
 </footer>
-<script src="main.js"></script>
+<script src="models.js"></script>
+<script src="theme.js"></script>
 <script src="tiles.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
