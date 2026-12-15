@@ -400,15 +400,3 @@ body.night-page .theme:hover { background: var(--moon); color: var(--night); }
   .chrome span:last-child { display: none; }
 }
 .switch { flex-wrap: wrap; }
-
-/* Your photo, among the notes */
-.note.photo { --r: -3deg; left: 12%; top: 13%; width: min(10.5rem, 24vw); padding: 0; background: var(--white); }
-.note.photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
-.note:nth-child(2) { --r: 3deg; left: 5%; top: 44%; background: #FFB800; }
-.note:nth-child(4) { --r: -2deg; right: 9%; bottom: 25%; background: var(--mint); }
-@media (max-width: 860px) { .note.photo { width: 9rem; justify-self: start; } }
-.note.photo { right: auto; bottom: auto; }
-.note:nth-child(2) { left: 37%; top: 66%; }
-.note:nth-child(2) { left: auto; right: 2%; top: 43%; }
-.note.photo { left: 4%; top: 40%; width: min(9.5rem, 17svh, 22vw); --r: -3deg; }
-@media (min-height: 700px) { .note.photo { top: 43%; } }

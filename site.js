@@ -55,7 +55,7 @@
   /* The three notes drift a little as the pointer moves, each by its own amount */
   const notes = [...document.querySelectorAll('.note')];
   if (notes.length && !calm && matchMedia('(hover: hover) and (min-width: 861px)').matches) {
-    const depth = [22, 34, -30, 38]; let mx = 0, my = 0, ax = 0, ay = 0;
+    const depth = [22, -30, 38]; let mx = 0, my = 0, ax = 0, ay = 0;
     addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
     const loop = () => { requestAnimationFrame(loop); ax += (mx - ax) * .07; ay += (my - ay) * .07; notes.forEach((n, i) => { n.style.setProperty('--tx', (ax * depth[i]).toFixed(1) + 'px'); n.style.setProperty('--ty', (ay * depth[i]).toFixed(1) + 'px'); }); };
     loop();
