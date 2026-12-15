@@ -261,6 +261,34 @@ document.querySelectorAll('.pic img').forEach((img) => {
   if (img.complete && !img.naturalWidth) standIn(); else img.addEventListener('error', standIn);
 });
 
+/* Things that play once when first reached: the tool blocks, the Studying cards (animation 1) and the result figures (animation 3) */
+if (!calm.matches) {
+  const reach = (targets, margin = '0px 0px -18% 0px') => {
+    const watch = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { watch.unobserve(e.target); e.target.classList.replace('waiting', 'landed'); } }), { rootMargin: margin });
+    targets.forEach((t) => { t.classList.add('waiting'); watch.observe(t); });
+  };
+  const groups = [...document.querySelectorAll('.toolkit dl > div')];
+  groups.forEach((group, n) => group.querySelectorAll('dd').forEach((b, i) => { b.style.setProperty('--i', i + (narrow.matches ? 0 : n % 3 * 3)); b.style.setProperty('--lean', `${((n * 5 + i) * 37) % 17 - 8}deg`); }));
+  reach(groups);
+  const cards = [...document.querySelectorAll('.studying li')];
+  cards.forEach((card, i) => card.style.setProperty('--i', narrow.matches ? 0 : i));
+  reach(cards, '0px 0px -12% 0px');
+  const figures = [...document.querySelectorAll('.headline-results strong, .score strong')];
+  figures.forEach((figure, i) => figure.style.setProperty('--i', i % 3));
+  reach(figures);
+}
+
+/* Animation 4: split section headings into words so each can fill in as you scroll (needs scroll-linked animation) */
+if (!calm.matches && CSS.supports('animation-timeline', 'view()')) {
+  document.querySelectorAll('.roles h2, .toolkit h2, .studying h2, .part > h2, .suggest h2').forEach((h) => {
+    if (h.children.length) return;
+    const words = h.textContent.trim().split(/\s+/);
+    h.textContent = '';
+    words.forEach((word, i) => { const w = document.createElement('span'); w.className = 'w'; w.style.setProperty('--w', i); w.textContent = word; h.append(w, ' '); });
+    h.classList.add('fill');
+  });
+}
+
 /* Depth: raised blocks tilt towards the pointer, and the big name leans away from it */
 if (!calm.matches && matchMedia('(hover: hover)').matches) {
   document.querySelectorAll('.lift').forEach((b) => {
@@ -279,5 +307,6 @@ if (!calm.matches && matchMedia('(hover: hover)').matches) {
   show(root.dataset.theme === 'dark');
   button.addEventListener('click', () => { const dark = root.dataset.theme !== 'dark'; try { localStorage.theme = dark ? 'dark' : 'light'; } catch {} show(dark); });
   device.addEventListener('change', () => { if (!saved()) show(device.matches); });
+  addEventListener('storage', (e) => { if (e.key === 'theme') show(e.newValue ? e.newValue === 'dark' : device.matches); });
   addEventListener('pageshow', (e) => { if (e.persisted) show(saved() ? saved() === 'dark' : device.matches); });
 })();

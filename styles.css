@@ -128,7 +128,7 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .hero h1 {
   font-size: 22.9vw; line-height: .8; letter-spacing: -.022em; white-space: nowrap;
   padding: .04em var(--pad) .2em; margin-left: -.03em; color: var(--white);
-  text-shadow: calc(var(--x, 1) * 0.0032em) 0.0032em 0 var(--ink), calc(var(--x, 1) * 0.0064em) 0.0064em 0 var(--ink), calc(var(--x, 1) * 0.0096em) 0.0096em 0 var(--ink), calc(var(--x, 1) * 0.0128em) 0.0128em 0 var(--ink), calc(var(--x, 1) * 0.0160em) 0.0160em 0 var(--ink), calc(var(--x, 1) * 0.0192em) 0.0192em 0 var(--ink), calc(var(--x, 1) * 0.0224em) 0.0224em 0 var(--ink), calc(var(--x, 1) * 0.0256em) 0.0256em 0 var(--ink), calc(var(--x, 1) * 0.0288em) 0.0288em 0 var(--ink), calc(var(--x, 1) * 0.0320em) 0.0320em 0 var(--ink), calc(var(--x, 1) * 0.0352em) 0.0352em 0 var(--ink), calc(var(--x, 1) * 0.0384em) 0.0384em 0 var(--ink), calc(var(--x, 1) * 0.0416em) 0.0416em 0 var(--ink), calc(var(--x, 1) * 0.0448em) 0.0448em 0 var(--ink), calc(var(--x, 1) * 0.0480em) 0.0480em 0 var(--ink), calc(var(--x, 1) * 0.0512em) 0.0512em 0 var(--ink);
+  text-shadow: calc(var(--x, 1) * var(--d, 1) * 0.0032em) calc(var(--d, 1) * 0.0032em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0064em) calc(var(--d, 1) * 0.0064em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0096em) calc(var(--d, 1) * 0.0096em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0128em) calc(var(--d, 1) * 0.0128em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0160em) calc(var(--d, 1) * 0.0160em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0192em) calc(var(--d, 1) * 0.0192em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0224em) calc(var(--d, 1) * 0.0224em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0256em) calc(var(--d, 1) * 0.0256em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0288em) calc(var(--d, 1) * 0.0288em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0320em) calc(var(--d, 1) * 0.0320em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0352em) calc(var(--d, 1) * 0.0352em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0384em) calc(var(--d, 1) * 0.0384em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0416em) calc(var(--d, 1) * 0.0416em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0448em) calc(var(--d, 1) * 0.0448em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0480em) calc(var(--d, 1) * 0.0480em) 0 var(--ink), calc(var(--x, 1) * var(--d, 1) * 0.0512em) calc(var(--d, 1) * 0.0512em) 0 var(--ink);
 }
 .hero-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2rem, 3.6vw, 4.5rem); padding: 0 calc(var(--pad) + 14px) 3.4rem var(--pad); }
 /* Short, wide windows: a wider, lower cut of the same letters leaves room for the photo */
@@ -166,11 +166,24 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 @media (max-width: 1180px) { .roles ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .roles li { grid-template-rows: 15rem auto 1fr; } }
 .toolkit { background: var(--ink); color: var(--white); padding: clamp(4rem, 7vw, 7rem) var(--pad); }
 .toolkit h2 { font-size: clamp(2.7rem, 7.1vw, 8.4rem); line-height: .88; letter-spacing: -.028em; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
-.toolkit dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.4rem var(--gap); }
-.toolkit dl > div { grid-column: span 2; }
-.toolkit dl > div:nth-child(n + 4) { grid-column: span 3; }
-.toolkit dt { font-size: 1.125rem; }
-.toolkit dd { font-size: clamp(1.5rem, 2.4vw, 2.5rem); line-height: 1.16; font-weight: 600; font-stretch: 88%; }
+.toolkit dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3.4rem var(--gap); }
+.toolkit dl > div { display: flex; flex-wrap: wrap; align-content: start; gap: 1.1rem 1.15rem; }
+.toolkit dl > div:last-child { grid-column: span 2; }
+.toolkit dt { flex: 0 0 100%; font-size: 1.25rem; font-weight: 600; }
+.toolkit dd {
+  color: var(--ink); padding: .5em .7em .38em; font-size: clamp(1.35rem, 1.75vw, 2rem); line-height: 1.1; font-weight: 700; font-stretch: 84%;
+  box-shadow: 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 5px 5px 0 var(--edge), 6px 6px 0 var(--edge), 7px 7px 0 var(--edge);
+}
+/* The blocks fall into place once, when each group is first reached */
+.toolkit .waiting dd { opacity: 0; }
+.toolkit .landed dd { animation: land .62s calc(var(--i) * 45ms) both; }
+@keyframes land {
+  0% { opacity: 0; transform: translateY(-7rem) rotate(var(--lean)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15% { opacity: 1; }
+  55% { transform: none; animation-timing-function: ease-out; }
+  72% { transform: translateY(-.55rem); animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: none; }
+}
 .studying { position: relative; padding: clamp(4rem, 7vw, 7rem) var(--pad); }
 .studying h2 { position: absolute; font-size: clamp(2.7rem, 7.1vw, 8.4rem); line-height: .88; letter-spacing: -.028em; }
 .studying ol { list-style: none; margin: 0; padding: 0 14px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem; align-items: end; }
@@ -332,8 +345,8 @@ textarea { resize: vertical; display: block; }
   .hero-row { gap: 2.4rem; }
   .hero-row .pic { order: -1; aspect-ratio: 4 / 5; }
   .roles li { grid-template-rows: 14rem auto auto; }
-  .toolkit dl > div, .toolkit dl > div:nth-child(n + 4) { grid-column: 1 / -1; }
-  .toolkit dl { gap: 1.5rem; }
+  .toolkit dl { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .toolkit dl > div:last-child { grid-column: auto; }
   .studying h2 { position: static; margin-bottom: 2rem; }
   .studying li, .studying li:nth-child(2), .studying li:nth-child(3) { min-height: 13rem; }
   .fan { padding: 1rem 0 0; }
@@ -371,6 +384,44 @@ textarea { resize: vertical; display: block; }
 [data-theme=dark] #stack path[stroke="#FFC9D4"] { stroke: #B9627F; }
 [data-theme=dark] .key .k-one { background: #B9627F; }
 [data-theme=dark] .lift:not(.tile):focus-visible { outline-color: #FFB800; }
+
+/* ===== Animations being tried out. Each numbered block stands alone, so delete the ones you do not want. ===== */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Animation 1: the Studying cards grow up from their baseline, one after another */
+  .studying li.waiting { clip-path: inset(100% -20px -20px 0); }
+  .studying li.landed { animation: grow .9s calc(var(--i, 0) * 170ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes grow { from { clip-path: inset(100% -20px -20px 0); translate: 0 2.5rem; } to { clip-path: inset(-20px -20px -20px 0); translate: 0 0; } }
+
+  /* Animation 2: the big name builds its depth once when the page opens, then leans with the pointer as before */
+  .hero h1 { animation: build 1.3s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes build { from { --d: 0; } }
+
+  /* Animation 3: the fixed result figures (DICE-FER results, GridLock leaderboard score) are drawn in left to right */
+  .headline-results strong, .score strong { width: fit-content; }
+  .headline-results strong.waiting, .score strong.waiting { clip-path: inset(-.15em 100% -.15em 0); }
+  .headline-results strong.landed, .score strong.landed { animation: draw .9s calc(var(--i, 0) * 160ms) cubic-bezier(.65, 0, .2, 1) backwards; }
+  @keyframes draw { from { clip-path: inset(-.15em 100% -.15em 0); translate: 0 .2em; } to { clip-path: inset(-.15em -.1em -.15em 0); translate: 0 0; } }
+
+  /* Animations 4 and 5 follow the scroll, as on Apple's iPad Air page. A browser without scroll-linked animation shows the page as it is. */
+  @supports (animation-timeline: view()) {
+    /* Animation 4: section headings fill in word by word as you scroll to them */
+    h2.fill { view-timeline: --fill block; }
+    h2.fill .w { animation: fill linear both; animation-timeline: --fill; animation-range: cover calc(var(--w) * 3%) cover calc(28% + var(--w) * 3%); }
+    @keyframes fill { from { opacity: .16; } }
+  }
+  @supports (animation-timeline: scroll()) {
+    /* Animation 5: scrolling away from the top, the name shrinks while the photo lags behind and the three results rise */
+    .hero h1 { animation: build 1.3s .15s cubic-bezier(.2, .8, .2, 1) backwards, away linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0px 70vh; transform-origin: 0 50%; }
+    @keyframes away { to { scale: .93; } }
+    @media (min-width: 861px) {
+      .hero .pic { animation: trail linear both; animation-timeline: scroll(root); animation-range: 0px 70vh; }
+      .hero-wins { animation: rise linear both; animation-timeline: scroll(root); animation-range: 0px 70vh; }
+      @keyframes trail { to { translate: 0 2rem; } }
+      @keyframes rise { to { translate: 0 -1.5rem; } }
+    }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .lift, .fan > span { transition: none; }
