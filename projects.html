@@ -31,24 +31,32 @@
 </nav>
 <main id="main">
 <h1 class="index-title">Pick one and take it apart</h1>
+<div class="filter" role="group" aria-label="Show projects by role">
+  <button class="quiet" type="button" data-role="all" aria-pressed="true">All</button>
+  <button class="quiet" type="button" data-role="ml" aria-pressed="false">Machine learning</button>
+  <button class="quiet" type="button" data-role="datasci" aria-pressed="false">Data science</button>
+  <button class="quiet" type="button" data-role="analysis" aria-pressed="false">Data analysis</button>
+  <button class="quiet" type="button" data-role="software" aria-pressed="false">Software development</button>
+  <p class="filter-count" role="status"></p>
+</div>
 <div class="tiles">
-  <a class="tile lift t-dice bg-pink" href="work/dice-fer.html" data-tile="dice" style="view-transition-name: p-dice">
+  <a class="tile lift t-dice bg-pink" href="work/dice-fer.html" data-tile="dice" data-role="ml" style="view-transition-name: p-dice">
     <span class="tile-art" aria-hidden="true"></span>
     <span class="tile-words"><strong>An expression reader that ignores who you are</strong><span>DICE-FER. 100% on CK+48, 83% on RAF-DB, 73% on AffectNet.</span><em>See how it works</em></span>
   </a>
-  <a class="tile lift t-grid bg-grey" href="work/gridlock.html" data-tile="grid" style="view-transition-name: p-grid">
+  <a class="tile lift t-grid bg-grey" href="work/gridlock.html" data-tile="grid" data-role="datasci" style="view-transition-name: p-grid">
     <span class="tile-art" aria-hidden="true"></span>
     <span class="tile-words"><strong>Forecasting city traffic with five models</strong><span>GridLock. National semi-finalist, Flipkart GridLock 2.0.</span><em>See how it works</em></span>
   </a>
-  <a class="tile lift t-friday bg-mint" href="work/friday.html" data-tile="friday" style="view-transition-name: p-friday">
+  <a class="tile lift t-friday bg-mint" href="work/friday.html" data-tile="friday" data-role="analysis" style="view-transition-name: p-friday">
     <span class="tile-art" aria-hidden="true"></span>
     <span class="tile-words"><strong>Finding out why revenue fell</strong><span>FRIDAY. 72% of answers need no language model.</span><em>See how it works</em></span>
   </a>
-  <a class="tile lift t-quant bg-ink" href="work/quantweb.html" data-tile="quant" style="view-transition-name: p-quant">
+  <a class="tile lift t-quant bg-ink" href="work/quantweb.html" data-tile="quant" data-role="software" style="view-transition-name: p-quant">
     <span class="tile-art" aria-hidden="true"></span>
     <span class="tile-words"><strong>A backtester for strategies you write yourself</strong><span>QuantWeb. Best Summer Project, SnT Council, IIT Kanpur.</span><em>See how it works</em></span>
   </a>
-  <a class="tile lift t-neuro bg-marigold" href="work/neuropredict.html" data-tile="neuro" style="view-transition-name: p-neuro">
+  <a class="tile lift t-neuro bg-marigold" href="work/neuropredict.html" data-tile="neuro" data-role="datasci" style="view-transition-name: p-neuro">
     <span class="tile-art" aria-hidden="true"></span>
     <span class="tile-words"><strong>Screening for autism from ten questions</strong><span>NeuroPredict. Random forest, 82% accurate on unseen people.</span><em>See how it works</em></span>
   </a>

@@ -5,6 +5,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const narrow = matchMedia('(max-width: 860px)');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+try { sessionStorage.intro = 1; } catch {} // any page counts as the start of the visit, so the home page's name card only opens a session
 
 function el(parent, tag, attrs = {}, text) {
   const n = document.createElementNS(NS, tag);
@@ -175,7 +176,7 @@ if ($('pvm')) (() => {
 /* QuantWeb: a moving average crossover, backtested live */
 if ($('market')) (() => {
   const INK = '#24102B', MOVE = '#1D3BFF', WHITE = '#FFFFFF'; // a canvas needs plain colours
-  const canvas = $('market'), N = 250; let view, price = [], seed = 11, prev = null;
+  const canvas = $('market'), N = 250; let view, price = [], seed = 11, prev = null, reveal = canDraw ? 0 : 1; // how much of the chart is showing, 0 to 1
   function fresh() { const r = seeded(seed++); let v = 100, drift = 0; price = []; for (let i = 0; i < N; i++) { if (i % 45 === 0) drift = (r() - .47) * 1.9; v = clamp(v + drift + (r() - .5) * 5, 45, 175); price.push(v); } run(); }
   const avg = (k) => { let s = 0; return price.map((v, i) => { s += v; if (i >= k) s -= price[i - k]; return i >= k - 1 ? s / k : null; }); };
   const Y = (v) => view.h * (.92 - (v - 35) / 150 * .84), X = (i) => i / (N - 1) * view.w;
@@ -188,22 +189,30 @@ if ($('market')) (() => {
     const mean = ret.reduce((x, y) => x + y, 0) / ret.length, sd = Math.sqrt(ret.reduce((x, y) => x + (y - mean) ** 2, 0) / (ret.length - 1));
     $('s-ret').textContent = pct(eq - 1); $('s-hold').textContent = pct(price[N - 1] / price[0] - 1); $('s-sharpe').textContent = (sd ? mean / sd * Math.sqrt(252) : 0).toFixed(2).replace('-', '−'); $('s-dd').textContent = pct(dd);
     const { c, w, h } = view; c.clearRect(0, 0, w, h); c.lineJoin = c.lineCap = 'round';
+    c.save(); c.beginPath(); c.rect(0, 0, w * reveal + 1, h); c.clip();
     // Filled below the price while long, above it while short.
     for (let i = 1; i < N; i++) if (side[i]) { const from = i - 1, way = side[i], e = way > 0 ? h : 0; while (side[i + 1] === way) i++; c.fillStyle = way > 0 ? MINT : PINK; c.beginPath(); c.moveTo(X(from), e); for (let j = from; j <= i; j++) c.lineTo(X(j), Y(price[j])); c.lineTo(X(i), e); c.fill(); }
     const path = (d, col, wd) => { c.strokeStyle = col; c.lineWidth = wd; c.beginPath(); let on = false; d.forEach((v, i) => { if (v == null) return; on ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)); on = true; }); c.stroke(); };
     path(price, WHITE, 11); path(price, MOVE, 6);
     const tag = (str, y, col) => { c.fillStyle = INK; c.font = '600 18px "Anek Latin", sans-serif'; const need = Math.ceil((c.measureText(str).width + 26) / w * N), i = side.findIndex((_, j) => j + need < N && side.slice(j, j + need).every((v) => v === col)); if (i < 0) return; c.fillText(str, X(i) + 12, y); };
     tag('Holding', h - 18, 1); tag('Short', 30, -1);
+    c.restore();
   }
   function put(e) {
+    reveal = 1;
     const i = clamp(Math.round(e.offsetX / view.w * (N - 1)), 0, N - 1), v = clamp(35 + (.92 - e.offsetY / view.h) / .84 * 150, 38, 185), [j, u] = prev || [i, v];
     const lo = Math.min(i, j), hi = Math.max(i, j); for (let k = lo; k <= hi; k++) price[k] = hi === lo ? v : lerp(i < j ? v : u, i < j ? u : v, (k - lo) / (hi - lo));
     prev = [i, v]; run();
   }
   canvas.addEventListener('pointerdown', (e) => { prev = null; canvas.setPointerCapture(e.pointerId); put(e); });
   canvas.addEventListener('pointermove', (e) => { if (canvas.hasPointerCapture(e.pointerId)) put(e); });
-  $('fast').addEventListener('input', run); $('slow').addEventListener('input', run); $('new-price').addEventListener('click', fresh);
+  $('fast').addEventListener('input', () => { reveal = 1; run(); }); $('slow').addEventListener('input', () => { reveal = 1; run(); }); $('new-price').addEventListener('click', () => { reveal = 1; fresh(); });
   view = fit(canvas); fresh();
+  if (canDraw) onFirstView(canvas, () => {
+    const t0 = performance.now(), ease = (t) => 1 - (1 - t) ** 3;
+    const step = (now) => { if (reveal >= 1) return; reveal = Math.min(1, ease((now - t0) / 1800)); run(); if (reveal < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }, .4);
   new ResizeObserver(() => { view = fit(canvas); run(); }).observe(canvas);
   document.fonts.ready.then(run);
 })();
@@ -229,8 +238,14 @@ if ($('recall')) (() => {
     raf: [['Happiness', .923], ['Neutral', .871], ['Surprise', .83], ['Sadness', .77], ['Anger', .723], ['Fear', .549], ['Disgust', .446]],
     aff: [['Fear', .876], ['Contempt', .77], ['Surprise', .758], ['Neutral', .731], ['Happiness', .718], ['Anger', .657], ['Sadness', .656], ['Disgust', .609]],
   };
-  const show = (k) => { $('recall').innerHTML = data[k].map(([n, v]) => `<div><span>${n}</span><i><b style="transform:scaleX(${v})"></b></i><output>${Math.round(v * 100)}%</output></div>`).join(''); };
-  document.querySelectorAll('[name=set]').forEach((r) => r.addEventListener('change', () => show(r.value))); show('raf');
+  const show = (k, first) => {
+    const box = $('recall');
+    box.innerHTML = data[k].map(([n, v], i) => `<div><span>${n}</span><i><b data-v="${v}" style="--i:${i};transform:scaleX(${canDraw ? 0 : v})"></b></i><output>${Math.round(v * 100)}%</output></div>`).join('');
+    if (!canDraw) return;
+    const grow = () => box.querySelectorAll('b').forEach((b) => { b.style.transform = `scaleX(${b.dataset.v})`; });
+    if (first) onFirstView(box, () => requestAnimationFrame(grow), .4); else requestAnimationFrame(() => requestAnimationFrame(grow));
+  };
+  document.querySelectorAll('[name=set]').forEach((r) => r.addEventListener('change', () => show(r.value))); show('raf', true);
 })();
 
 /* FRIDAY: reject any number that was never calculated */
@@ -307,6 +322,22 @@ if (!calm.matches && CSS.supports('animation-timeline', 'view()')) {
   });
 }
 
+/* Projects page: show the work for one role. The tiles slide to their new places. */
+const filter = document.querySelector('.filter');
+if (filter) {
+  const grid = document.querySelector('.tiles'), tiles = [...grid.querySelectorAll('.tile')], count = filter.querySelector('.filter-count');
+  const apply = (role) => {
+    const shown = tiles.filter((t) => { const on = role === 'all' || t.dataset.role === role; t.hidden = !on; return on; }).length;
+    grid.classList.toggle('filtered', role !== 'all'); grid.classList.toggle('solo', shown === 1);
+    filter.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.role === role));
+    count.textContent = role === 'all' ? '' : `Showing ${shown} of ${tiles.length}`;
+  };
+  filter.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+    if (!calm.matches && document.startViewTransition) document.startViewTransition(() => apply(b.dataset.role)); else apply(b.dataset.role);
+  });
+}
+
 /* Depth: raised blocks tilt towards the pointer, and the big name leans away from it */
 if (!calm.matches && matchMedia('(hover: hover)').matches) {
   document.querySelectorAll('.lift').forEach((b) => {
@@ -315,6 +346,65 @@ if (!calm.matches && matchMedia('(hover: hover)').matches) {
   });
   const name = document.querySelector('.hero h1');
   if (name) document.querySelector('.hero').addEventListener('pointermove', (e) => { name.style.setProperty('--x', (1 - 2 * e.clientX / innerWidth).toFixed(2)); });
+}
+
+/* Animation 14: the Projects ring only turns while it is on screen */
+(() => {
+  const fan = document.querySelector('.fan');
+  if (fan && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => fan.classList.toggle('away', !e.isIntersecting)).observe(fan);
+})();
+
+/* Animations 15 to 17 are for a mouse or trackpad. Touch screens and visitors who turn animations off get none of them. */
+if (!calm.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  /* Animation 15: the raised edges swing away from the pointer, as if it were a lamp. Without a pointer the edge sits at the lower right as before. */
+  document.querySelectorAll('.lift, .toolkit dd').forEach((b) => {
+    b.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = b.getBoundingClientRect(), dx = (r.left + r.width / 2 - e.clientX) / (r.width / 2), dy = (r.top + r.height / 2 - e.clientY) / (r.height / 2), len = Math.hypot(dx, dy);
+      const ux = len < .15 ? .7071 : dx / len, uy = len < .15 ? .7071 : dy / len;
+      b.style.setProperty('--ex', (ux * 1.4142).toFixed(2)); b.style.setProperty('--ey', (uy * 1.4142).toFixed(2));
+    }, { passive: true });
+    b.addEventListener('pointerleave', () => { b.style.removeProperty('--ex'); b.style.removeProperty('--ey'); });
+  });
+
+  /* Animation 16: the pill buttons (the two links under the name, the role filter) lean a little towards the pointer */
+  (() => {
+    const mags = [...document.querySelectorAll('.hero-links a, .filter button')];
+    if (!mags.length) return;
+    mags.forEach((m) => m.classList.add('magnet'));
+    let px = 0, py = 0, frame = 0;
+    const reset = () => mags.forEach((m) => { m.style.translate = ''; });
+    const go = () => {
+      frame = 0;
+      for (const m of mags) {
+        const r = m.getBoundingClientRect(), dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2);
+        if (Math.hypot(dx, dy) < Math.max(r.width, r.height) / 2 + 70) m.style.translate = `${clamp(dx * .3, -12, 12).toFixed(1)}px ${clamp(dy * .3, -12, 12).toFixed(1)}px`;
+        else if (m.style.translate) m.style.translate = '';
+      }
+    };
+    document.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; if (!frame) frame = requestAnimationFrame(go); }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', reset);
+  })();
+
+  /* Animation 17: a menu link scrambles its letters for a moment when you point at it, then shows its real text again */
+  document.querySelectorAll('.nav a').forEach((a) => {
+    const text = a.textContent, steps = 12;
+    let timer = 0;
+    a.setAttribute('aria-label', text);
+    const stop = () => { clearInterval(timer); timer = 0; a.textContent = text; a.style.removeProperty('width'); a.classList.remove('scramble'); };
+    a.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || timer) return;
+      a.style.width = `${a.getBoundingClientRect().width}px`; a.classList.add('scramble');
+      let i = 0;
+      timer = setInterval(() => {
+        i++;
+        const fixed = Math.floor(text.length * i / steps);
+        a.textContent = [...text].map((ch, k) => { if (ch === ' ' || k < fixed) return ch; const l = 'abcdefghijklmnopqrstuvwxyz'[Math.random() * 26 | 0]; return ch === ch.toUpperCase() ? l.toUpperCase() : l; }).join('');
+        if (i >= steps) stop();
+      }, 40);
+    });
+    a.addEventListener('pointerleave', stop);
+  });
 }
 
 /* Dark mode: follows the visitor's device until they press the switch */
