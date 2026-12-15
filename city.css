@@ -1,0 +1,73 @@
+/* The 3D home page. Only index.html loads this file, over styles.css. */
+body.city { background: var(--grey); }
+body.city .bg-pink { --edge: #DE8A9F; } body.city .bg-marigold { --edge: #C48600; } body.city .bg-mint { --edge: #6BAE8F; }
+body.city .bg-grey, body.city .bg-white { --edge: #AFA3B7; } body.city .bg-ink { --edge: #6A5474; }
+[data-theme=dark] body.city .bg-pink { --edge: #2C0F1B; } [data-theme=dark] body.city .bg-marigold { --edge: #2B1800; }
+[data-theme=dark] body.city .bg-mint { --edge: #072217; } [data-theme=dark] body.city .bg-grey, [data-theme=dark] body.city .bg-white { --edge: #0A030D; }
+[data-theme=dark] body.city .bg-ink { --edge: #0A030D; }
+.lift { box-shadow: 1px 1px 0 var(--edge), 2px 2px 0 var(--edge), 3px 3px 0 var(--edge), 4px 4px 0 var(--edge), 5px 5px 0 var(--edge), 6px 6px 0 var(--edge), 7px 7px 0 var(--edge), 8px 8px 0 var(--edge), 9px 9px 0 var(--edge), 10px 10px 0 var(--edge), 11px 11px 0 var(--edge), 12px 12px 0 var(--edge); transition: transform .2s ease-out; }
+@media (hover: hover) { a.lift:hover { transform: translate(-3px, -3px); } }
+
+#world { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; display: none; }
+body.three #world { display: block; }
+body.city .nav { position: fixed; top: 0; left: 0; right: 0; }
+body.city main { position: relative; z-index: 1; }
+body.city .btn.quiet { background: transparent; color: var(--move); }
+@media (hover: hover) { body.city .btn.quiet:hover { background: var(--move); border-color: var(--move); color: var(--white); } }
+
+.stop { min-height: 100svh; display: flex; align-items: center; padding: 6.5rem var(--pad) 3rem; }
+.stop.r { justify-content: flex-end; }
+.card { width: min(35rem, 100%); padding: 1.8rem 2rem 2.1rem; display: grid; gap: .75rem; align-content: start; text-decoration: none; color: var(--ink); }
+.card h1 { font-size: clamp(3.4rem, 6.4vw, 6.4rem); line-height: .88; letter-spacing: -.028em; font-weight: 700; font-stretch: 78%; }
+.card h2 { font-size: clamp(2rem, 3.2vw, 3.2rem); line-height: .95; font-weight: 700; font-stretch: 78%; }
+.card p { font-size: 1.125rem; line-height: 1.42; }
+.tag { font-weight: 600; font-size: 1rem; margin-bottom: -.2rem; }
+.hero-big { font-size: clamp(1.4rem, 2vw, 1.85rem) !important; line-height: 1.2 !important; font-weight: 600; max-width: 20em; }
+.hero-card { width: min(41rem, 100%); position: relative; }
+.card .buttons { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+.wins { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.wins li { padding: .8rem .85rem .85rem; font-size: .95rem; line-height: 1.3; border: 2px solid var(--ink); color: var(--ink); }
+.wins strong { display: block; font-size: 1.05rem; line-height: 1.15; margin-bottom: .2rem; }
+.project em { font-style: normal; font-weight: 600; justify-self: start; margin-top: .3rem; padding: .7em 1.15em .6em; border-radius: 99px; background: var(--ink); color: var(--white); }
+.project:hover em, .project:focus-visible em { background: var(--move); color: var(--white); }
+.kit { display: grid; gap: 1rem; margin: 0; }
+.kit > div { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.kit dt { flex: 0 0 100%; font-weight: 700; font-size: 1rem; }
+.kit dd { margin: 0; padding: .3rem .65rem .25rem; border: 2px solid var(--ink); font-weight: 600; font-size: 1rem; line-height: 1.2; color: var(--ink); }
+.steps { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .8rem; }
+.steps li { display: grid; grid-template-columns: 6.5rem 1fr; gap: .1rem 1rem; padding: .8rem 1rem .85rem; border: 2px solid var(--ink); color: var(--ink); }
+.steps span { grid-row: 1 / 3; font-weight: 700; font-stretch: 78%; font-size: 1.6rem; line-height: 1; }
+.steps strong { font-weight: 700; font-stretch: 78%; font-size: 2rem; line-height: 1; }
+.steps p { font-size: 1rem !important; line-height: 1.3 !important; }
+.card.contact-card, .card.contact-card :is(h2, p, a), .card.bg-ink :is(h2, p) { color: #fff; }
+.contact-card .reach { display: grid; gap: .1rem; }
+.contact-card .reach a { font-size: clamp(1.4rem, 2.5vw, 2.3rem); line-height: 1.2; text-decoration: none; }
+.contact-card p a { margin-right: 1.2rem; }
+.contact-card h2 { font-size: 1.5rem; font-stretch: 100%; }
+.me { width: 6.5rem; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border: 2px solid var(--ink); position: absolute; right: 1.6rem; top: 1.6rem; }
+
+.ruler { list-style: none; margin: 0; padding: 0; display: none; position: fixed; right: .9rem; top: 50%; transform: translateY(-50%); z-index: 6; gap: .3rem; }
+body.three .ruler { display: grid; }
+.ruler a { display: block; text-decoration: none; font-weight: 600; font-size: .85rem; line-height: 1; padding: .45rem .6rem .4rem; background: var(--white); color: var(--ink); border: 2px solid var(--ink); text-align: right; opacity: .55; }
+.ruler a[aria-current] { background: var(--marigold); color: #24102B; opacity: 1; }
+.ruler a:hover { opacity: 1; }
+body.three .stop { padding-right: calc(var(--pad) + 7rem); }
+body.three .project .tile-art { display: none; }
+
+/* The flat page: the same cards, stacked, with the picture drawn on each. Phones, reduced motion and no-WebGL browsers get this. */
+body.city:not(.three) .stop { min-height: 0; padding: 1.5rem var(--pad); justify-content: center; }
+body.city:not(.three) .stop:first-of-type { padding-top: 6.5rem; }
+body.city:not(.three) .stop:last-of-type { padding-bottom: 4rem; }
+body.city:not(.three) .card { width: min(44rem, 100%); }
+body.city:not(.three) .project .tile-art { display: block; height: 15rem; margin: -.4rem -.4rem .3rem; }
+.project .tile-art svg { width: 100%; height: 100%; }
+@media (max-width: 860px) {
+  .card { padding: 1.4rem 1.3rem 1.6rem; }
+  .wins { grid-template-columns: 1fr; }
+  .me { width: 4.6rem; right: 1.1rem; top: 1.2rem; }
+  .steps li { grid-template-columns: 1fr; }
+  .steps span { grid-row: auto; font-size: 1.3rem; }
+  body.city:not(.three) .stop:first-of-type { padding-top: 8.2rem; }
+}
+body.city .bg-grey { background: var(--grey); }
+body.city .project.bg-ink em { background: var(--white); color: var(--ink); }
