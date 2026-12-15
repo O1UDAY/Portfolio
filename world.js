@@ -134,7 +134,7 @@ export function start(canvas, { stops }) {
 
   /* Districts. Each project is a landmark of its own, built the way the project works. */
   const districts = [];
-  const at = { dice: [-22, -12], grid: [8, -22], neuro: [36, -8], friday: [34, 16], quant: [6, 24], tools: [-24, 20], study: [-44, 2] };
+  const at = { dice: [-22, -12], grid: [8, -22], neuro: [34, 16], friday: [36, -8], quant: [6, 24], tools: [-24, 20], study: [-44, 2] };
   const add = (name, build) => { const g = new T.Group(); g.position.set(at[name][0], 0, at[name][1]); scene.add(g); const u = build(g); districts.push({ g, name, update: u || (() => {}) }); };
   const plaza = (g, w, d, hex = 0x2B1A35) => plain(g, hex, 0, 0, 0, w, .5, d);
   const glowCache = {};
@@ -217,64 +217,165 @@ export function start(canvas, { stops }) {
     };
   });
 
-  /* NeuroPredict: a screening clinic and its neighbourhood. People are houses. Rare cases (pink roofs) are few, so new
-     homes (SMOTE) appear along the paths between them, which gives the model more of the rare group to learn from. */
+  /* Helpers for the three landmarks that carry a screen: words on a canvas, a name sign, and a few round shapes. */
+  const FONT = '"Anek Latin", system-ui, sans-serif';
+  const say = (c, s, x, y, size, col, al = 'center', wt = 800) => { c.font = wt + ' ' + size + 'px ' + FONT; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  const pill = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const tri = (c, x, y, s, up, col) => { c.fillStyle = col; c.beginPath(); if (up) { c.moveTo(x, y - s); c.lineTo(x + s, y + s * .8); c.lineTo(x - s, y + s * .8); } else { c.moveTo(x, y + s); c.lineTo(x + s, y - s * .8); c.lineTo(x - s, y - s * .8); } c.closePath(); c.fill(); };
+  const sign = (parent, w, h, x, y, z, text, fg, bg, size) => screen(parent, w, h, x, y, z, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); say(c, text, W / 2, H / 2 + 2, size, fg); }, [512, Math.round(512 * h / w)]);
+  const sphereGeo = new T.SphereGeometry(1, 10, 8), brainGeo = new T.SphereGeometry(1, 28, 18), ringGeo = new T.TorusGeometry(1, .13, 10, 44);
+  const prism = new T.CylinderGeometry(1, 1, 1, 3, 1); prism.rotateX(Math.PI / 2); prism.rotateZ(Math.PI); // a triangle seen from the front, point up
+  const discGeo = new T.CylinderGeometry(1, 1, 1, 32, 1);
+
+  /* NeuroPredict: a screening clinic with a brain on its roof. On the front wall, ten yes-or-no questions are answered one
+     by one, then the verdict appears. The brain's cells light up in a wave, front to back. */
   add('neuro', (g) => {
-    const R = rand(5);
-    plaza(g, 18, 18);
-    box(g, 'white', -4.6, .5, -4.6, 6.4, 3.4, 4.6);
-    box(g, 'mint', -4.6, 3.9, -4.6, 3.6, 1.4, 3);
-    lit(g, 0xFFB800, -4.6, 5.3, -4.6, 2.6, .5, .8); lit(g, 0xFFB800, -4.6, 5.3, -4.6, .8, .5, 2.6);
-    const homes = [];
-    for (let tries = 0; homes.length < 21 && tries < 400; tries++) {
-      const x = (R() - .5) * 15, z = (R() - .5) * 15;
-      if (x < 0.5 && z < 0.5) continue;
-      if (homes.some((p) => Math.hypot(p.x - x, p.z - z) < 2.5)) continue;
-      homes.push({ x, z, rare: homes.length < 6 });
-    }
-    homes.forEach((p) => p.rare ? house(g, p.x, p.z, 1.5, 0xFFC9D4, 0xDE8A9F, 0xFFB800) : house(g, p.x, p.z, 1.4, 0x6F5E7C, 0x3F3050));
-    const rare = homes.filter((p) => p.rare), pairs = [];
-    rare.forEach((p) => { let b = null, d = 1e9; rare.forEach((q) => { if (q !== p) { const e = Math.hypot(p.x - q.x, p.z - q.z); if (e < d) { d = e; b = q; } } }); if (b && !pairs.some(([x, y]) => x === b && y === p)) pairs.push([p, b]); });
-    pairs.forEach(([a, b]) => { const len = Math.hypot(a.x - b.x, a.z - b.z), m = lit(g, 0xB4E3CC, (a.x + b.x) / 2, .5, (a.z + b.z) / 2, len, .08, .22); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); });
-    const syn = pairs.map(([a, b], i) => ({ a, b, i, m: lit(g, 0xB4E3CC, 0, .9, 0, .8, .8, .8, true) }));
-    return (t) => syn.forEach((s) => { const k = ease((t * .28 + s.i * .23) % 1); s.m.position.set(mix(s.a.x, s.b.x, k), 1.2 + .25 * Math.sin(t * 3 + s.i), mix(s.a.z, s.b.z, k)); s.m.scale.setScalar(.35 + .5 * Math.sin(k * Math.PI)); });
+    const R = rand(5), o = new T.Object3D(), col = new T.Color();
+    plaza(g, 22, 16);
+    box(g, 'white', 0, .5, -1.4, 13, 4.6, 6.4);
+    plain(g, 0x8F849A, 0, 5.1, -1.4, 13.5, .3, 6.9);
+    [-1, 1].forEach((s) => { lit(g, 0xFFB800, s * 5.65, 2.55, 1.83, 1.25, .38, .06); lit(g, 0xFFB800, s * 5.65, 2.12, 1.83, .38, 1.25, .06); });
+    sign(g, 6.2, .6, 0, 4.75, 1.84, 'NeuroPredict', '#B4E3CC', '#17091D', 44);
+    const answers = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0];
+    const board = screen(g, 9.6, 3.0, 0, 2.85, 1.84, (c, W, H, n = 0, done = false) => {
+      c.fillStyle = '#17091D'; c.fillRect(0, 0, W, H); c.strokeStyle = '#B4E3CC'; c.lineWidth = 6; c.strokeRect(4, 4, W - 8, H - 8);
+      say(c, '10 yes-or-no questions', 24, 30, 26, '#FFFFFF', 'left');
+      for (let i = 0; i < 10; i++) {
+        const x = 24 + (i % 5) * 72, y = 56 + Math.floor(i / 5) * 74;
+        pill(c, x, y, 62, 62, 10);
+        if (i < n) { c.fillStyle = answers[i] ? '#B4E3CC' : '#6F5E7C'; c.fill(); say(c, answers[i] ? 'Yes' : 'No', x + 31, y + 33, 26, '#17091D'); }
+        else { c.strokeStyle = '#6F5E7C'; c.lineWidth = 4; c.stroke(); }
+      }
+      say(c, '82% right on 160 unseen people', 24, 216, 21, '#B9AEC2', 'left', 700);
+      pill(c, 404, 22, 340, 196, 18); c.fillStyle = '#2A1832'; c.fill(); c.strokeStyle = done ? '#FFB800' : '#6F5E7C'; c.lineWidth = 5; c.stroke();
+      if (!done) { say(c, 'Screening aid', 574, 78, 30, '#B9AEC2'); say(c, n + ' of 10', 574, 142, 56, '#FFFFFF'); }
+      else { say(c, 'See a', 574, 66, 46, '#FFB800'); say(c, 'specialist?', 574, 116, 46, '#FFB800'); say(c, 'A screening aid,', 574, 164, 24, '#FFFFFF', 'center', 700); say(c, 'not a diagnosis.', 574, 192, 24, '#FFFFFF', 'center', 700); }
+    }, [768, 240]);
+    /* the brain, on a plinth */
+    const plinth = new T.Mesh(tankGeo, flat(0xB4E3CC)); plinth.scale.set(3.8, .5, 3.8); plinth.position.set(0, 5.4 + .25, -1.4); plinth.castShadow = true; g.add(plinth);
+    const brain = new T.Group(); brain.position.set(0, 7.5, -1.4); g.add(brain);
+    const skin = flat(0xFFC9D4), shade = flat(0xE8899F);
+    [-1, 1].forEach((s) => { const h = new T.Mesh(brainGeo, skin); h.scale.set(1.3, 1.5, 2.0); h.position.set(s * 1.2, 0, 0); h.castShadow = true; brain.add(h); });
+    const cb = new T.Mesh(brainGeo, shade); cb.scale.set(1.6, .85, 1.0); cb.position.set(0, -1.1, -1.9); cb.castShadow = true; brain.add(cb);
+    const stem = new T.Mesh(tankGeo, shade); stem.scale.set(.7, 1.5, .7); stem.position.set(0, -1.55, -.3); stem.rotation.x = .25; brain.add(stem);
+    const dir = () => { const th = R() * Math.PI * 2, ph = Math.acos(R() * 2 - 1); return [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)]; };
+    const bumps = [];
+    [-1, 1].forEach((s) => { for (let i = 0; i < 150; i++) { const [dx, dy, dz] = dir(); if (dx * s < -.15) continue; bumps.push({ p: [s * 1.2 + dx * 1.3 * .97, dy * 1.5 * .97, dz * 2.0 * .97], r: .2 + R() * .17, c: R() < .5 ? 0xF39DB4 : 0xFFDCE4 }); } });
+    const bm = new T.InstancedMesh(sphereGeo, flat(0xffffff), bumps.length);
+    bumps.forEach((b, i) => { o.position.set(...b.p); o.scale.setScalar(b.r); o.rotation.set(0, 0, 0); o.updateMatrix(); bm.setMatrixAt(i, o.matrix); bm.setColorAt(i, col.setHex(b.c)); });
+    bm.castShadow = true; bm.frustumCulled = false; brain.add(bm);
+    const cells = [];
+    for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, [dx, dy, dz] = dir(); cells.push({ p: [s * 1.2 + dx * 1.3 * 1.07, dy * 1.5 * 1.07, dz * 2.0 * 1.07], z: dz }); }
+    const lines = [];
+    cells.forEach((a, i) => { cells.map((b, j) => ({ j, d: Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) })).filter((e) => e.j !== i).sort((x, y) => x.d - y.d).slice(0, 2).forEach((e) => lines.push(...a.p, ...cells[e.j].p)); });
+    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lines, 3));
+    brain.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x3FA77C, transparent: true, opacity: .8 })));
+    const nm = new T.InstancedMesh(sphereGeo, glowMat(0xB4E3CC), cells.length); nm.frustumCulled = false; brain.add(nm);
+    let key = '';
+    return (t) => {
+      brain.rotation.y = Math.sin(t * .35) * .5;
+      cells.forEach((n, i) => { const w = Math.max(0, Math.sin(t * 2.4 - n.z * 1.1)); o.position.set(...n.p); o.scale.setScalar(.09 + .2 * w); o.rotation.set(0, 0, 0); o.updateMatrix(); nm.setMatrixAt(i, o.matrix); });
+      nm.instanceMatrix.needsUpdate = true;
+      const c = t % 10, n = c >= 9.4 ? 0 : Math.min(10, Math.floor(c / .45)), done = c >= 5 && c < 9.4, k = n + ':' + done;
+      if (k !== key) { key = k; board.redraw(n, done); }
+    };
   });
 
-  /* FRIDAY: revenue by month as a row of towers. The outlines show last month, so a fall is a gap you can see.
-     Three lamps light up one by one, only when a figure was really calculated. */
+  /* FRIDAY: an office tower with a wall-sized dashboard. Revenue falls, someone asks why, and the answer is split into volume,
+     price and mix. When there is too little data, it says "I don't know". A magnifying glass keeps looking things over. */
   add('friday', (g) => {
-    const R = rand(41);
-    plaza(g, 26, 12);
-    const now = [5, 6.4, 7.6, 8.6, 5.6, 4.1, 3.2], was = [4.6, 5.6, 6.5, 7.2, 7.3, 6.4, 5.7];
-    now.forEach((h, i) => {
-      const x = (i - 3) * 3.4;
-      building(g, i < 4 ? 'mint' : 'pink', x, .5, -.8, 2.5, h, 3.2, R);
-      wireBox(g, x, .5, -.8, 2.8, was[i], 3.5, 0xFFFFFF);
-    });
-    plain(g, 0x5B4B66, -4.4, .5, 4.4, .3, 3.6, .3); plain(g, 0x5B4B66, 4.4, .5, 4.4, .3, 3.6, .3); plain(g, 0x5B4B66, 0, 3.9, 4.4, 9.2, .3, .3);
-    const lamps = [-2.4, 0, 2.4].map((x) => lit(g, 0x6BAE8F, x, 2.7, 4.4, 1.1, 1.1, .5, true));
-    return (t) => lamps.forEach((m, i) => { const on = ((t * .8) % 3.6) > i + .4; m.material.color.setHex(on ? 0x7CFFB2 : 0x2C4A3B); m.scale.y = on ? 1.1 : .8; });
+    plaza(g, 22, 16);
+    box(g, 'white', 0, .5, -2.2, 12.4, 12.4, 5.4);
+    plain(g, 0x8F849A, 0, 12.9, -2.2, 12.8, .3, 5.8);
+    plain(g, 0x5B4B66, 4, 13.2, -2.2, .15, 3, .15); lit(g, 0xFFB800, 4, 16.2, -2.2, .4, .4, .4);
+    sign(g, 7, 1.15, 0, 11.9, .53, 'FRIDAY', '#B4E3CC', '#17091D', 64);
+    lit(g, 0xFFB800, 0, .5, .53, 2.2, 2.4, .06); plain(g, 0x5B4B66, 0, 3.0, 1.1, 3.6, .2, 1.2);
+    const SC = 3.2;
+    const dash = screen(g, 10.4, 7.2, 0, 7.3, .54, (c, W, H, sc = 0, p = 1) => {
+      c.fillStyle = '#17091D'; c.fillRect(0, 0, W, H); c.strokeStyle = '#B4E3CC'; c.lineWidth = 10; c.strokeRect(8, 8, W - 16, H - 16);
+      if (sc === 0) {
+        say(c, 'Revenue fell', W / 2, 84, 70, '#FFFFFF');
+        const pts = [.52, .6, .5, .66, .72, .78, .64, .5, .42, .26, .16], x0 = 90, x1 = W - 90, y0 = 160, y1 = H - 80;
+        c.strokeStyle = '#4B3858'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y1); c.lineTo(x1, y1); c.stroke();
+        const upto = p * (pts.length - 1), whole = Math.floor(upto), P = (i) => [x0 + (x1 - x0) * i / (pts.length - 1), y1 - pts[i] * (y1 - y0) / .8];
+        c.strokeStyle = '#FFC9D4'; c.lineWidth = 12; c.lineJoin = 'round'; c.beginPath();
+        let ex = x0, ey = y1;
+        for (let i = 0; i <= whole; i++) { [ex, ey] = P(i); if (i) c.lineTo(ex, ey); else c.moveTo(ex, ey); }
+        if (whole < pts.length - 1) { const [ax, ay] = P(whole), [bx, by] = P(whole + 1), f = upto - whole; ex = ax + (bx - ax) * f; ey = ay + (by - ay) * f; c.lineTo(ex, ey); }
+        c.stroke(); c.fillStyle = '#FFC9D4'; c.beginPath(); c.arc(ex, ey, 14, 0, Math.PI * 2); c.fill();
+      } else if (sc === 1) {
+        c.globalAlpha = Math.min(1, p * 4); say(c, 'Why?', W / 2, H / 2 - 30, 230, '#FFB800'); c.globalAlpha = 1;
+        say(c, 'Volume    Price    Mix', W / 2, H - 100, 50, '#FFFFFF', 'center', 700);
+      } else if (sc === 2) {
+        say(c, 'The three effects add up to the total', W / 2, 70, 40, '#FFFFFF', 'center', 700);
+        const base = H - 120, bars = [[0, 273, 'out', 'Last month'], [195, 273, 'pink', 'Volume'], [195, 234, 'mint', 'Price'], [182, 234, 'pink', 'Mix'], [0, 182, 'white', 'This month']];
+        bars.forEach(([lo, hi, kind, name], i) => {
+          const x = 62 + i * 150, w = 96, k = Math.min(1, Math.max(0, p * 6 - i * .85));
+          say(c, name, x + w / 2, base + 48, 30, '#B9AEC2', 'center', 700);
+          if (k <= 0) return;
+          const top = base - lo - (hi - lo) * k, h = (hi - lo) * k;
+          if (kind === 'out') { c.strokeStyle = '#FFFFFF'; c.lineWidth = 6; c.strokeRect(x, top, w, h); } else { c.fillStyle = kind === 'pink' ? '#FFC9D4' : kind === 'mint' ? '#B4E3CC' : '#FFFFFF'; c.fillRect(x, top, w, h); }
+        });
+      } else {
+        say(c, "I don't know", W / 2, H / 2 - 20, 118, '#FFB800');
+        say(c, 'when there is too little data', W / 2, H - 140, 42, '#FFFFFF', 'center', 700);
+        say(c, 'It says so instead of guessing.', W / 2, H - 80, 32, '#B9AEC2', 'center', 700);
+      }
+    }, [800, 554]);
+    for (let s = 0; s < 2; s++) for (let i = 0; i < (s ? 4 : 6); i++) { const coin = new T.Mesh(tankGeo, flat(0xFFB800)); coin.scale.set(1.7, .24, 1.7); coin.position.set(-5.4 + s * 1.7, .5 + .12 + i * .26, 4.6); coin.castShadow = true; g.add(coin); }
+    const mag = new T.Group(); mag.position.set(6.9, 3.6, 4.8); g.add(mag);
+    const ring = new T.Mesh(ringGeo, flat(0xFFB800)); ring.scale.setScalar(1.5); ring.castShadow = true; mag.add(ring);
+    const glass = new T.Mesh(discGeo, new T.MeshStandardMaterial({ color: 0xB4E3CC, transparent: true, opacity: .3, roughness: .2 })); glass.scale.set(1.5, .05, 1.5); glass.rotation.x = Math.PI / 2; mag.add(glass);
+    const grip = new T.Mesh(unit, flat(0x5B4B66)); grip.scale.set(.42, 3.0, .42); grip.position.set(1.95, -1.95, 0); grip.rotation.z = Math.PI / 4; grip.castShadow = true; mag.add(grip);
+    let key = '';
+    return (t) => {
+      mag.position.x = 6.9 + Math.sin(t * .8) * .9; mag.position.y = 3.6 + Math.sin(t * 1.3) * .25; mag.rotation.z = Math.sin(t * .8) * .15;
+      const sc = Math.floor(t / SC) % 4, p = (t % SC) / SC, q = sc === 1 ? Math.floor(p * 4) : sc === 3 ? 0 : Math.floor(p * 12), k = sc + ':' + q;
+      if (k !== key) { key = k; dash.redraw(sc, sc === 0 || sc === 2 ? q / 11 : p); }
+    };
   });
 
-  /* QuantWeb: an exchange. Every candle is a tower: the stem is the price range, the coloured block is open to close.
-     Two skyways are the moving averages, and a beam sweeps across as the backtest runs. */
+  /* QuantWeb: a stock exchange. Columns and a pediment with the rupee sign, a ticker that says BUY and SELL, and on the front a
+     candlestick chart that fills in day by day. Two moving averages cross, and the strategy buys or sells where they do. */
   add('quant', (g) => {
-    const R = rand(23), n = 21, step = 1.18, x0 = -(n - 1) * step / 2, k = .62;
-    plaza(g, n * step + 3, 10);
-    box(g, 'mid', 0, .5, -3.6, n * step + 1, 2.2, 1.6); lit(g, 0xFFB800, 0, 2.2, -2.78, n * step + 1, .28, .06);
-    let p = 7; const prices = [p]; for (let i = 1; i <= n; i++) { p = Math.max(3.4, p + (R() - .46) * 2.2); prices.push(p); }
-    const close = [];
-    for (let i = 0; i < n; i++) {
-      const o = prices[i], c = prices[i + 1], lo = Math.min(o, c), hi = Math.max(o, c), x = x0 + i * step; close.push(c);
-      box(g, 'grey', x, .5, 0, .5, lo * k, .5);
-      box(g, c >= o ? 'mint' : 'pink', x, .5 + lo * k, 0, .95, Math.max(.6, (hi - lo) * k), .95);
-      plain(g, 0xE9E4EC, x - .05, .5 + hi * k, -.05, .1, .9, .1);
-    }
-    const ma = (len) => close.map((_, i) => { const a = close.slice(Math.max(0, i - len + 1), i + 1); return a.reduce((s, v) => s + v, 0) / a.length; });
-    const ribbon = (vals, hex, z) => { for (let i = 0; i < n - 1; i++) { const ax = x0 + i * step, ay = .5 + vals[i] * k + 1.5, bx = x0 + (i + 1) * step, by = .5 + vals[i + 1] * k + 1.5; const m = lit(g, hex, 0, 0, z, Math.hypot(bx - ax, by - ay) + .1, .22, .22); m.position.set((ax + bx) / 2, (ay + by) / 2, z); m.rotation.z = Math.atan2(by - ay, bx - ax); } };
-    ribbon(ma(4), 0xFFB800, 1.3); ribbon(ma(9), 0xFFFFFF, 1.3);
-    const head = lit(g, 0xFFFFFF, 0, .5, 1.3, .12, 9, 3.6);
-    return (t) => { head.position.x = x0 + (((t * .12) % 1) * (n - 1)) * step; };
+    const R = rand(23), N = 36, price = [];
+    for (let i = 0; i <= N; i++) price.push(100 + 15 * Math.sin(i * .34) + 7 * Math.sin(i * .95 + 1) + (R() - .5) * 5 + i * .15);
+    const candles = []; for (let i = 0; i < N; i++) { const a = price[i], b = price[i + 1]; candles.push({ o: a, c: b, hi: Math.max(a, b) + R() * 2.6, lo: Math.min(a, b) - R() * 2.6 }); }
+    const avg = (len) => candles.map((_, i) => { const a = candles.slice(Math.max(0, i - len + 1), i + 1); return a.reduce((s, k) => s + k.c, 0) / a.length; });
+    const fast = avg(4), slow = avg(9), calls = [];
+    for (let i = 9; i < N; i++) { const a = fast[i - 1] - slow[i - 1], b = fast[i] - slow[i]; if (a <= 0 && b > 0) calls.push({ i, buy: true }); else if (a >= 0 && b < 0) calls.push({ i, buy: false }); }
+    plaza(g, 22, 16);
+    plain(g, 0xE9E4EC, 0, .5, 3.5, 17, .35, 5); plain(g, 0xF5EEF7, 0, .85, 2.8, 15.8, .35, 3.4);
+    box(g, 'white', 0, 1.2, -1, 14.4, 6.8, 5);
+    plain(g, 0x8F849A, 0, 8.0, -1, 14.8, .25, 5.4);
+    [-6.6, -5.2, 5.2, 6.6].forEach((x) => { const cl = new T.Mesh(tankGeo, flat(0xF5EEF7)); cl.scale.set(1.1, 6, 1.1); cl.position.set(x, 1.2 + 3, 2.4); cl.castShadow = true; cl.receiveShadow = true; g.add(cl); });
+    plain(g, 0xF5EEF7, 0, 7.2, 2.0, 15.6, .7, 1.8);
+    const ped = new T.Mesh(prism, flat(0xE9E4EC)); ped.scale.set(15.6 / 1.732, 2.4 / 1.5, 1.8); ped.position.set(0, 7.9 + 2.4 / 3, 2.0); ped.castShadow = true; g.add(ped);
+    screen(g, 2.0, 1.5, 0, 8.55, 2.93, (c, W, H) => { c.fillStyle = '#24102B'; c.fillRect(0, 0, W, H); say(c, '₹', W / 2, H / 2 + 8, 210, '#FFB800'); }, [256, 192]);
+    sign(g, 6.5, .55, 0, 7.55, 2.93, 'QuantWeb', '#FFB800', '#24102B', 42);
+    const chart = screen(g, 7.9, 4.6, 0, 4.45, 1.53, (c, W, H, shown = N) => {
+      c.fillStyle = '#17091D'; c.fillRect(0, 0, W, H); c.strokeStyle = '#FFB800'; c.lineWidth = 8; c.strokeRect(6, 6, W - 12, H - 12);
+      say(c, 'Starts with ₹10 lakh', 28, 40, 28, '#B9AEC2', 'left', 700); say(c, 'Fast average', W - 28, 36, 24, '#FFB800', 'right', 700); say(c, 'Slow average', W - 28, 68, 24, '#FFFFFF', 'right', 700);
+      const lo = Math.min(...candles.map((k) => k.lo)), hi = Math.max(...candles.map((k) => k.hi)), x0 = 40, x1 = W - 40, y0 = 135, y1 = H - 75, step = (x1 - x0) / N;
+      const Y = (v) => y1 - (v - lo) / (hi - lo) * (y1 - y0), X = (i) => x0 + step * (i + .5);
+      candles.slice(0, shown).forEach((k, i) => { const cl = k.c >= k.o ? '#B4E3CC' : '#FFC9D4', a = Y(Math.max(k.o, k.c)), b = Y(Math.min(k.o, k.c)); c.strokeStyle = cl; c.lineWidth = 3; c.beginPath(); c.moveTo(X(i), Y(k.hi)); c.lineTo(X(i), Y(k.lo)); c.stroke(); c.fillStyle = cl; c.fillRect(X(i) - step * .3, a, step * .6, Math.max(4, b - a)); });
+      const line = (vals, cl) => { c.strokeStyle = cl; c.lineWidth = 5; c.lineJoin = 'round'; c.beginPath(); vals.slice(0, shown).forEach((v, i) => (i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)))); c.stroke(); };
+      line(slow, '#FFFFFF'); line(fast, '#FFB800');
+      calls.filter((k) => k.i < shown).forEach((k) => { const cd = candles[k.i], x = X(k.i); if (k.buy) { const y = Math.min(Y(cd.lo) + 30, H - 52); tri(c, x, y, 14, true, '#B4E3CC'); say(c, 'BUY', x, y + 28, 24, '#B4E3CC'); } else { const y = Math.max(Y(cd.hi) - 30, 112); tri(c, x, y, 14, false, '#FFC9D4'); say(c, 'SELL', x, y - 28, 24, '#FFC9D4'); } });
+    }, [800, 465]);
+    /* the ticker under the chart: one strip of BUY and SELL, drawn once and slid along */
+    const tk = document.createElement('canvas'); tk.width = 1024; tk.height = 78;
+    const tc = tk.getContext('2d'); tc.fillStyle = '#17091D'; tc.fillRect(0, 0, 1024, 78);
+    for (let k = 0; k < 4; k++) { const x = k * 256; say(tc, 'BUY', x + 24, 40, 40, '#B4E3CC', 'left'); tri(tc, x + 120, 38, 17, true, '#B4E3CC'); say(tc, 'SELL', x + 150, 40, 40, '#FFC9D4', 'left'); tri(tc, x + 242, 38, 17, false, '#FFC9D4'); }
+    const tex = new T.CanvasTexture(tk); tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.repeat.set(.5, 1);
+    const strip = new T.Mesh(new T.PlaneGeometry(7.9, .6), new T.MeshBasicMaterial({ map: tex })); strip.position.set(0, 1.65, 1.53); g.add(strip);
+    [[-9.3, 5], [-10.3, 3], [9.3, 4], [10.3, 6]].forEach(([x, n]) => { for (let i = 0; i < n; i++) { const coin = new T.Mesh(tankGeo, flat(0xFFB800)); coin.scale.set(1.5, .22, 1.5); coin.position.set(x, .5 + .11 + i * .24, 5.6); coin.castShadow = true; g.add(coin); } });
+    let key = -1;
+    return (t) => {
+      tex.offset.x = (t * .05) % 1;
+      const c = t % 9, shown = c < 6.4 ? Math.floor(c / 6.4 * N) + 1 : N;
+      if (shown !== key) { key = shown; chart.redraw(shown); }
+    };
   });
 
   /* The tools: a container yard. One colour of container for each group of tools and courses, and a crane that keeps moving boxes. */
@@ -387,7 +488,8 @@ export function start(canvas, { stops }) {
     const e = elev * Math.PI / 180;
     return { pos: new T.Vector3(cx + Math.sin(az) * dist * Math.cos(e), dist * Math.sin(e), cz + Math.cos(az) * dist * Math.cos(e)), look: new T.Vector3(cx, ly, cz) };
   };
-  const SPEC = { dice: [9, 22, .18, 5.5], grid: [14.5, 40, -.28, 1.5], neuro: [10.5, 34, .25, 2], friday: [13.5, 27, -.2, 3.5], quant: [14, 28, .18, 3.5], tools: [11, 34, -.25, 3], study: [12, 22, .24, 5.5] };
+  /* [half the width to fit, camera elevation in degrees, sideways angle, height of the look-at point, half the height to fit] */
+  const SPEC = { dice: [9, 22, .18, 5.5, 9], grid: [14.5, 40, -.28, 1.5, 12], neuro: [9.2, 30, .22, 4.6, 11], friday: [9.6, 30, -.2, 6.6, 13.5], quant: [11.8, 27, .18, 4.4, 11.5], tools: [11, 34, -.25, 3, 11], study: [12, 22, .24, 5.5, 11.5] };
   const defaultLayout = stops.map(() => ({ free: innerWidth * .45, dx: 0 }));
   let layout = defaultLayout, keys = [];
   const buildKeys = () => {
@@ -395,8 +497,8 @@ export function start(canvas, { stops }) {
     keys = stops.map((id, i) => {
       const sp = SPEC[id], L = layout[i] || defaultLayout[0];
       if (!sp) return { ...kf(6, 6, 118, 36, .3, 0), dx: L.dx };
-      const [r, elev, az, ly] = sp, free = Math.max(L.free, innerWidth * .3);
-      const dist = Math.max(24, (2 * r * 1.12) / ((free / innerWidth) * 2 * tanH * aspect));
+      const [r, elev, az, ly, hv] = sp, free = Math.max(L.free, innerWidth * .3);
+      const dist = Math.max(24, (2 * r * 1.12) / ((free / innerWidth) * 2 * tanH * aspect), (hv * 1.18) / tanH); // wide enough for the free area, and tall enough for the window
       return { ...kf(...at[id], dist, elev, az, ly), dx: L.dx };
     });
   };
