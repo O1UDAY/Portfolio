@@ -423,6 +423,16 @@ textarea { resize: vertical; display: block; }
   }
 }
 
+/* Three more, chosen from a list of web animation ideas */
+@media (prefers-reduced-motion: no-preference) {
+  /* Animation 6: charts draw themselves once, the first time they come into view. The lines stay hidden until then. */
+  svg.waiting .trace { opacity: 0; }
+
+  /* Animation 7: the dark mode button turns over, so the filled half swaps sides as the page changes */
+  .theme svg { transition: rotate .5s cubic-bezier(.2, 1.3, .35, 1); }
+  [data-theme=dark] .theme svg { rotate: 180deg; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lift, .fan > span { transition: none; }
   html { scroll-behavior: auto; }

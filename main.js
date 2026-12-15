@@ -22,6 +22,21 @@ function fit(canvas) {
   const c = canvas.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
   return { c, w: r.width, h: r.height };
 }
+// Drawing a chart in the first time it comes into view. Never replays when a slider redraws it.
+const canDraw = !calm.matches && 'IntersectionObserver' in window;
+function onFirstView(node, go, threshold = .5) {
+  node.classList.add('waiting');
+  // Half of the chart, or 40% of the screen when the chart is taller than that, has to be showing.
+  const io = new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting && h.intersectionRect.height >= Math.min(h.boundingClientRect.height * threshold, innerHeight * .4))) { io.disconnect(); node.classList.remove('waiting'); go(); } }, { threshold: Array.from({ length: 11 }, (_, i) => i / 10) });
+  io.observe(node);
+}
+function strokeIn(path, delay = 0, ms = 1200) { // a line drawing itself from its first point to its last
+  const len = path.getTotalLength();
+  path.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }], { duration: ms, delay, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'backwards' });
+}
+function wipeIn(shape, delay = 0, ms = 900) { // a dotted outline, which cannot be dashed in, is uncovered left to right
+  shape.animate([{ clipPath: 'inset(-4px 100% -4px -4px)' }, { clipPath: 'inset(-4px -4px -4px -4px)' }], { duration: ms, delay, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'backwards' });
+}
 function svgPoint(svg, e) {
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   return [p.x, p.y];
@@ -108,15 +123,16 @@ if ($('stack')) (() => {
     svg.textContent = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     el(svg, 'path', { d: `M0 ${H - 34}H${W}`, stroke: INK, 'stroke-width': 3 });
     for (let h = 0; h < 24; h += narrow.matches ? 6 : 3) el(svg, 'text', { x: X(h * 4), y: H - 8, fill: INK, 'font-size': 18, 'font-weight': 600, 'text-anchor': h ? 'middle' : 'start' }, `${h}:00`);
-    on.forEach((m) => el(svg, 'path', { d: path(today.models[m]), fill: 'none', stroke: PINK, 'stroke-width': 3 }));
+    on.forEach((m) => el(svg, 'path', { d: path(today.models[m]), fill: 'none', stroke: PINK, 'stroke-width': 3, class: 'trace' }));
     const k = on.length ? ridge(on.map((m) => past.models[m]), past.truth, .3) : [];
     const pred = today.truth.map((_, i) => { const p = on.reduce((s, m, j) => s + k[j] * today.models[m][i], 0); return recent[i] == null ? p : (1 - w) * p + w * recent[i]; });
-    if (on.length) el(svg, 'path', { d: path(pred), fill: 'none', stroke: INK, 'stroke-width': 6, 'stroke-linejoin': 'round' });
+    if (on.length) el(svg, 'path', { d: path(pred), fill: 'none', stroke: INK, 'stroke-width': 6, 'stroke-linejoin': 'round', class: 'trace' });
     today.truth.forEach((v, i) => { if (!narrow.matches || i % 2 === 0) el(svg, 'circle', { cx: X(i), cy: Y(v), r: 5, fill: MARIGOLD, stroke: INK, 'stroke-width': 1.5 }); });
     $('recent-v').textContent = `${share.value}%`;
     $('stack-score').textContent = on.length ? (100 * r2(today.truth, pred)).toFixed(1) : 'None';
   }
   boxes.forEach((b) => b.addEventListener('change', draw)); share.addEventListener('input', draw); narrow.addEventListener('change', draw); draw();
+  if (canDraw) onFirstView(svg, () => svg.querySelectorAll('.trace').forEach((p, i, all) => strokeIn(p, p === all[all.length - 1] ? 450 : i * 90, 1300)));
 })();
 
 /* FRIDAY: price, volume and mix */
@@ -131,7 +147,7 @@ if ($('pvm')) (() => {
     el(svg, 'path', { d: `M${ox[i]} ${oy[i]}h450`, stroke: INK, 'stroke-width': 3 });
     el(svg, 'text', { x: ox[i], y: oy[i] + 34, fill: INK, 'font-size': 22, 'font-weight': 600 }, i ? 'Cheaper product' : 'Premium product');
     const r = el(svg, 'rect', { x: ox[i], fill: i ? PINK : MARIGOLD });
-    el(svg, 'rect', { x: ox[i], y: oy[i] - base[i][1] * uy, width: base[i][0] * ux, height: base[i][1] * uy, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '3 8', 'stroke-linecap': 'round' });
+    el(svg, 'rect', { x: ox[i], y: oy[i] - base[i][1] * uy, width: base[i][0] * ux, height: base[i][1] * uy, fill: 'none', stroke: INK, 'stroke-width': 3, 'stroke-dasharray': '3 8', 'stroke-linecap': 'round', class: 'trace' });
     const t = el(svg, 'text', { x: ox[i] + 14, class: 'on-bar', fill: INK, stroke: i ? PINK : MARIGOLD, 'stroke-width': 0, 'font-size': 22, 'font-weight': 600 });
     return { r, t };
   });
@@ -153,6 +169,7 @@ if ($('pvm')) (() => {
   }
   build(); draw();
   narrow.addEventListener('change', () => { build(); draw(); });
+  if (canDraw) onFirstView(svg, () => svg.querySelectorAll('.trace').forEach((r, i) => wipeIn(r, i * 250)));
 })();
 
 /* QuantWeb: a moving average crossover, backtested live */
@@ -198,11 +215,12 @@ if ($('dots')) (() => {
   const many = blob(64, 185, 280, 105, 115, 25), few = blob(16, 385, 150, 72, 78, 36);
   const extra = Array.from({ length: 48 }, (_, i) => { const a = few[i % 16], near = [...few].sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1])).slice(1, 4), b = near[Math.floor(r() * 3)], t = .2 + r() * .6; return { a, b, p: [lerp(a[0], b[0], t), lerp(a[1], b[1], t)] }; });
   many.forEach(([cx, cy]) => el(svg, 'circle', { cx, cy, r: 9, fill: MINT, stroke: INK, 'stroke-width': 2 }));
-  const made = extra.map(({ a, b }) => el(svg, 'path', { d: `M${a}L${b}`, stroke: INK, 'stroke-width': 1.5 }));
+  const made = extra.map(({ a, b }) => el(svg, 'path', { d: `M${a}L${b}`, stroke: INK, 'stroke-width': 1.5, class: 'trace' }));
   const rings = extra.map(({ p }) => el(svg, 'circle', { cx: p[0], cy: p[1], r: 7, fill: WHITE, stroke: INK, 'stroke-width': 3 }));
   few.forEach(([cx, cy]) => el(svg, 'circle', { cx, cy, r: 10, fill: INK }));
   function draw() { const n = +synth.value; made.forEach((m, i) => m.style.display = i < n ? '' : 'none'); rings.forEach((m, i) => m.style.display = i < n ? '' : 'none'); $('synth-v').value = n === 48 ? '480, now balanced' : n * 10; }
   synth.addEventListener('input', draw); draw();
+  if (canDraw) onFirstView(svg, () => made.forEach((m, i) => { if (m.style.display !== 'none') strokeIn(m, i * 40, 700); }), .45);
 })();
 
 /* DICE-FER: how often each expression was caught, from the project report */
