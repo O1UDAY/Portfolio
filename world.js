@@ -2,7 +2,7 @@
    Everything is built in code. Buildings have windows (drawn in the shader, so every wall of every building gets them),
    stepped towers, roofs, water tanks and aerials. Between them run painted roads with traffic, and trees.
    The camera flies between the districts as the page scrolls. */
-import * as T from './vendor/three.min.js';
+import * as T from './vendor/three.min.js?v=2';
 
 const COL = { marigold: 0xFFB800, pink: 0xFFC9D4, mint: 0xB4E3CC, white: 0xFFFFFF, grey: 0xE9E4EC, mid: 0xB9AEC2 };
 const THEME = {
@@ -134,8 +134,9 @@ export function start(canvas, { stops }) {
 
   /* Districts. Each project is a landmark of its own, built the way the project works. */
   const districts = [];
+  let screenMats = []; // the screens and signs of the district being built, so the ones you are not looking at can be dimmed
   const at = { dice: [-22, -12], grid: [8, -22], neuro: [34, 16], friday: [36, -8], quant: [6, 24], tools: [-24, 20], study: [-44, 2] };
-  const add = (name, build) => { const g = new T.Group(); g.position.set(at[name][0], 0, at[name][1]); scene.add(g); const u = build(g); districts.push({ g, name, update: u || (() => {}) }); };
+  const add = (name, build) => { const g = new T.Group(); g.position.set(at[name][0], 0, at[name][1]); scene.add(g); screenMats = []; const u = build(g); districts.push({ g, name, screens: screenMats, update: u || (() => {}) }); };
   const plaza = (g, w, d, hex = 0x2B1A35) => plain(g, hex, 0, 0, 0, w, .5, d);
   const glowCache = {};
   const glowMat = (hex) => glowCache[hex] || (glowCache[hex] = new T.MeshBasicMaterial({ color: hex }));
@@ -157,7 +158,7 @@ export function start(canvas, { stops }) {
   const screen = (parent, w, h, x, y, z, draw, size = [512, 400]) => {
     const cv = document.createElement('canvas'); cv.width = size[0]; cv.height = size[1];
     const ctx = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); parent.add(m);
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex })); m.position.set(x, y, z); parent.add(m); screenMats.push(m.material);
     draw(ctx, size[0], size[1]); tex.needsUpdate = true;
     return { redraw: (...a) => { draw(ctx, size[0], size[1], ...a); tex.needsUpdate = true; } };
   };
@@ -368,7 +369,7 @@ export function start(canvas, { stops }) {
     const tc = tk.getContext('2d'); tc.fillStyle = '#17091D'; tc.fillRect(0, 0, 1024, 78);
     for (let k = 0; k < 4; k++) { const x = k * 256; say(tc, 'BUY', x + 24, 40, 40, '#B4E3CC', 'left'); tri(tc, x + 120, 38, 17, true, '#B4E3CC'); say(tc, 'SELL', x + 150, 40, 40, '#FFC9D4', 'left'); tri(tc, x + 242, 38, 17, false, '#FFC9D4'); }
     const tex = new T.CanvasTexture(tk); tex.colorSpace = T.SRGBColorSpace; tex.wrapS = T.RepeatWrapping; tex.repeat.set(.5, 1);
-    const strip = new T.Mesh(new T.PlaneGeometry(7.9, .6), new T.MeshBasicMaterial({ map: tex })); strip.position.set(0, 1.65, 1.53); g.add(strip);
+    const strip = new T.Mesh(new T.PlaneGeometry(7.9, .6), new T.MeshBasicMaterial({ map: tex })); strip.position.set(0, 1.65, 1.53); g.add(strip); screenMats.push(strip.material);
     [[-9.3, 5], [-10.3, 3], [9.3, 4], [10.3, 6]].forEach(([x, n]) => { for (let i = 0; i < n; i++) { const coin = new T.Mesh(tankGeo, flat(0xFFB800)); coin.scale.set(1.5, .22, 1.5); coin.position.set(x, .5 + .11 + i * .24, 5.6); coin.castShadow = true; g.add(coin); } });
     let key = -1;
     return (t) => {
@@ -526,7 +527,12 @@ export function start(canvas, { stops }) {
     cur.pos.lerp(pos, 1 - Math.exp(-dt * 8)); cur.look.lerp(look, 1 - Math.exp(-dt * 8)); cur.dx += (dxT - cur.dx) * (1 - Math.exp(-dt * 8));
     camera.setViewOffset(innerWidth, innerHeight, -cur.dx, 0, innerWidth, innerHeight);
     camera.position.copy(cur.pos); camera.position.x += mx * 1.6; camera.position.y -= my * .9; camera.lookAt(cur.look);
-    districts.forEach(({ g, update }, k) => { const s = Math.min(1, Math.max(0, (t - .25 - k * .11) / .9)); g.scale.y = Math.max(.001, back(s)); update(t); });
+    const lastStop = stops.length - 1, overview = Math.max(0, 1 - u, u - (lastStop - 1));
+    districts.forEach(({ g, name, screens, update }, k) => {
+      const s = Math.min(1, Math.max(0, (t - .25 - k * .11) / .9)); g.scale.y = Math.max(.001, back(s)); update(t);
+      const w = Math.max(.3, 1 - Math.abs(u - stops.indexOf(name)), overview); // the screens of the district you are at shine; the rest are dimmed, so only the one you are looking at reads
+      screens.forEach((m) => m.color.setScalar(w));
+    });
     const fs = Math.min(1, Math.max(0, (t - .05) / 1.1)); fillerGroup.scale.y = Math.max(.001, back(fs));
     drive(t);
     renderer.render(scene, camera);
@@ -539,6 +545,6 @@ export function start(canvas, { stops }) {
     setLayout(l) { layout = l; buildKeys(); },
     setProgress(v) { target = Math.min(keys.length - 1, Math.max(0, v)); },
     screenOf(name) { const d = districts.find((x) => x.name === name); if (!d) return null; const v = new T.Vector3(d.g.position.x, 2, d.g.position.z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, u, stops: keys.length, districts: districts.length, buildings: walls.length }),
+    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, u, stops: keys.length, districts: districts.length, buildings: walls.length, shine: Object.fromEntries(districts.map((d) => [d.name, +(d.screens[0] ? d.screens[0].color.r : 1).toFixed(2)])) }),
   };
 }
