@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuantWeb, Uday Meena</title>
+<meta name="description" content="You write a trading strategy in Python and pick some price data. QuantWeb trades it through history and shows how it would have done.">
+<link rel="canonical" href="https://uday-meena.onrender.com/work/quantweb.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QuantWeb, Uday Meena">
+<meta property="og:description" content="You write a trading strategy in Python and pick some price data. QuantWeb trades it through history and shows how it would have done.">
+<meta property="og:url" content="https://uday-meena.onrender.com/work/quantweb.html">
+<meta property="og:image" content="https://uday-meena.onrender.com/photo.jpg">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#24102B">
+<script>(() => { let t; try { t = localStorage.theme; } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; })();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFB800'/%3E%3Cpath d='M8 7v10a8 8 0 0 0 16 0V7' fill='none' stroke='%2324102B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body class="case on-ink">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main">
+  <a href="../index.html" class="nav-name">Uday Meena</a>
+  <a href="../index.html">About</a>
+  <a href="../projects.html" aria-current="page">Projects</a>
+  <a href="#contact">Contact</a>
+  <button class="theme" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+</nav>
+<main id="main">
+<header class="case-head bg-ink" style="view-transition-name: p-quant">
+  <h1>A backtester for strategies you write yourself</h1>
+  <div class="case-intro">
+    <p class="lead">You write a trading strategy in Python and pick some price data. QuantWeb trades it through history and shows how it would have done.</p>
+    <dl class="case-facts"><div><dt>Project</dt><dd>QuantWeb, Finance and Analytics Club team</dd></div><div><dt>Result</dt><dd>Best Summer Project, SnT Council, IIT Kanpur</dd></div><div><dt>When</dt><dd>May to August 2024</dd></div><div><dt>Built with</dt><dd>Django, Pandas, yfinance, Plotly</dd></div><div><dt>Code</dt><dd><a href="https://github.com/Tanush247/QuantWeb-Main">Open on GitHub</a></dd></div></dl>
+  </div>
+</header>
+<section class="part"><h2>The problem</h2><div class="prose"><p>A trading idea sounds good until you test it. Testing normally means writing the same code every time: opening and closing trades, tracking cash, applying stop losses, working out the risk.</p></div></section>
+<section class="part"><h2>The approach</h2><div class="prose"><p>We split the part that changes from the part that doesn't. The user writes only the trading idea, as a short Python function. One shared engine handles the trades, the cash, the exits and the risk for every strategy.</p><p>We put it in a web app, so people can save strategies to an account and read the results as charts.</p></div></section>
+<section class="model quant bg-ink" aria-label="Interactive model">
+  <p class="lead">This is a tiny version. Drag across the chart to redraw the price, and the strategy trades it again.</p>
+  <canvas id="market" role="img" aria-label="Price chart you can redraw by dragging, with the strategy's long and short periods shaded"></canvas>
+  <div class="quant-controls">
+    <div><label for="fast">Fast average: <output id="fast-v"></output> days</label><input id="fast" type="range" min="2" max="20" value="6"></div>
+    <div><label for="slow">Slow average: <output id="slow-v"></output> days</label><input id="slow" type="range" min="21" max="60" value="24"></div>
+    <button type="button" id="new-price">New price history</button>
+  </div>
+  <dl class="quant-stats" aria-live="polite">
+    <div><dt>Strategy</dt><dd id="s-ret"></dd></div><div><dt>Buy and hold</dt><dd id="s-hold"></dd></div><div><dt>Sharpe ratio</dt><dd id="s-sharpe"></dd></div><div><dt>Worst fall</dt><dd id="s-dd"></dd></div>
+  </dl>
+  <p class="caption">It holds the stock when the fast average is above the slow one, and bets against it otherwise. These prices are invented and trading costs are ignored.</p>
+</section>
+<section class="part"><h2>The method</h2><div class="prose"><ol class="steps"><li><h3>Write the idea</h3><p>Your strategy is a Python function that marks each day as buy, sell or do nothing. It is saved to your account.</p></li><li><h3>Choose the prices</h3><p>Use market data from Yahoo Finance, or upload a CSV.</p></li><li><h3>Set the exits</h3><p>Pick any mix of the rules below. They can close a trade even when the strategy would hold on.</p></li><li><h3>Run it</h3><p>A 320-line engine starts with ₹10 lakh and steps through the data, going long or short as the signals say.</p></li><li><h3>Read the result</h3><p>An interactive chart shows the portfolio over time, beside the numbers that matter.</p></li></ol></div></section>
+<section class="part"><h2>Knowing when to get out</h2><div class="prose"><div class="table"><table><thead><tr><th>Rule</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Stop loss and take profit</td><td>Close at a fixed loss or gain</td></tr>
+<tr><td>Trailing stop</td><td>Follows the portfolio up, and closes once it falls a set amount from its best</td></tr>
+<tr><td>Dynamic exit</td><td>A profit target that moves as the trade changes</td></tr>
+<tr><td>ATR stop and target</td><td>Wider in jumpy markets and tighter in calm ones, based on the average daily range over 14 days</td></tr></tbody></table></div></div></section>
+<section class="part"><h2>What it reports</h2><div class="prose"><p>Return and profit. The gain from simply buying and holding. The number of trades, with their average and longest length. The largest and average drawdown. The Sharpe ratio, using the US 10-year Treasury yield as the risk-free rate.</p></div></section>
+<section class="part"><h2>Where it falls short</h2><div class="prose"><p>Strategies run directly on the server, so a careless or hostile script could do damage. They should run in an isolated sandbox before this is opened to strangers.</p><p>Fees are a flat ₹20 a trade, and every order is assumed to fill at the closing price. Real trading is rarely that kind.</p></div></section>
+<section class="suggest" id="suggest">
+  <div>
+    <h2>What would you change?</h2>
+    <p>Two places to start: a safer way to run other people's code, or a risk measure you would add.</p>
+  </div>
+  <form data-project="QuantWeb">
+    <label for="idea">Your suggestion</label>
+    <textarea id="idea" name="idea" rows="6" required></textarea>
+    <label for="from">Your name (optional)</label>
+    <input id="from" name="from" type="text" autocomplete="name">
+    <div class="buttons">
+      <button type="submit">Write it as an email</button>
+      <button type="button" class="quiet" data-copy>Copy it</button>
+    </div>
+    <p class="form-note" role="status">This opens your email app with the suggestion filled in. You press send there.</p>
+  </form>
+</section>
+<a class="next bg-marigold" href="neuropredict.html"><span>Next project</span><strong>Screening for autism from ten questions</strong></a>
+</main>
+<footer class="contact" id="contact">
+  <h2>Write or call</h2>
+  <div class="reach">
+    <a href="mailto:meenauday391@gmail.com">meenauday391@gmail.com</a>
+    <a href="mailto:muday23@iitk.ac.in">muday23@iitk.ac.in</a>
+    <a href="tel:+919024623213">+91 90246 23213</a>
+  </div>
+  <p><a href="https://github.com/O1UDAY">GitHub</a> <a href="https://www.linkedin.com/in/uday-meena-420202314/">LinkedIn</a> <a href="../resume.pdf">Resume</a></p>
+</footer>
+<script src="../main.js"></script>
+</body>
+</html>

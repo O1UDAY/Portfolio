@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NeuroPredict, Uday Meena</title>
+<meta name="description" content="Ten yes-or-no questions and a few personal details go in. Out comes an estimate of whether someone should see a specialist about autism. It is a screening aid, not a diagnosis.">
+<link rel="canonical" href="https://uday-meena.onrender.com/work/neuropredict.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NeuroPredict, Uday Meena">
+<meta property="og:description" content="Ten yes-or-no questions and a few personal details go in. Out comes an estimate of whether someone should see a specialist about autism. It is a screening aid, not a diagnosis.">
+<meta property="og:url" content="https://uday-meena.onrender.com/work/neuropredict.html">
+<meta property="og:image" content="https://uday-meena.onrender.com/photo.jpg">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#FFB800">
+<script>(() => { let t; try { t = localStorage.theme; } catch {} if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; })();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23FFB800'/%3E%3Cpath d='M8 7v10a8 8 0 0 0 16 0V7' fill='none' stroke='%2324102B' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body class="case on-marigold">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Main">
+  <a href="../index.html" class="nav-name">Uday Meena</a>
+  <a href="../index.html">About</a>
+  <a href="../projects.html" aria-current="page">Projects</a>
+  <a href="#contact">Contact</a>
+  <button class="theme" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg></button>
+</nav>
+<main id="main">
+<header class="case-head bg-marigold" style="view-transition-name: p-neuro">
+  <h1>Screening for autism from ten questions</h1>
+  <div class="case-intro">
+    <p class="lead">Ten yes-or-no questions and a few personal details go in. Out comes an estimate of whether someone should see a specialist about autism. It is a screening aid, not a diagnosis.</p>
+    <dl class="case-facts"><div><dt>Project</dt><dd>NeuroPredict, self project</dd></div><div><dt>Result</dt><dd>82% accuracy on 160 unseen people</dd></div><div><dt>When</dt><dd>May to June 2025</dd></div><div><dt>Built with</dt><dd>scikit-learn, XGBoost, imbalanced-learn</dd></div><div><dt>Code</dt><dd><a href="https://github.com/O1UDAY/NeuroPredict-Autism-Classifier">Open on GitHub</a></dd></div></dl>
+  </div>
+</header>
+<section class="part"><h2>The problem</h2><div class="prose"><p>Only 161 of the 800 people in the data have autism. A model that said "no autism" to everyone would be right 80% of the time and useful to nobody.</p></div></section>
+<section class="part"><h2>The approach</h2><div class="prose"><p>I treated the imbalance as the main problem. The training data is evened out first, so the model can't win by ignoring the smaller group.</p><p>Then I compared three kinds of model under the same conditions, and judged the winner on people it had never seen.</p></div></section>
+<section class="model smote-model bg-marigold" aria-label="Interactive model">
+  <svg id="dots" viewBox="0 0 520 480" role="img" aria-label="Scatter of two groups, with synthetic samples added between neighbours in the smaller group"></svg>
+  <div>
+    <p class="lead">To even out the groups, new examples are placed between real ones until the two sides match. Add some yourself.</p>
+    <label for="synth">Synthetic samples: <output id="synth-v"></output></label>
+    <input id="synth" type="range" min="0" max="48" value="14">
+    <p class="caption">Each dot stands for ten people, and new samples are drawn as rings. Positions are illustrative.</p>
+  </div>
+</section>
+<section class="part"><h2>The method</h2><div class="prose"><ol class="steps"><li><h3>Clean the records</h3><p>I merged inconsistent country names, grouped missing answers, and replaced 39 extreme ages and one extreme score with the median.</p></li><li><h3>Set some people aside</h3><p>160 of the 800 were kept back and never used for training.</p></li><li><h3>Balance the rest</h3><p>A method called SMOTE raised the smaller group from 125 to 515, the same size as the larger one.</p></li><li><h3>Compare three models</h3><p>A decision tree, a random forest and XGBoost, each tuned over 20 combinations of settings.</p></li><li><h3>Test the winner</h3><p>The random forest was run on the 160 people set aside.</p></li></ol></div></section>
+<section class="part"><h2>Results</h2><div class="prose"><p>In cross-validation the decision tree scored 0.86, XGBoost 0.90 and the random forest 0.92, rising to 0.93 after tuning. Here is what the random forest did with the 160 unseen people.</p>
+<div class="matrix">
+<div><h3>36 people with autism</h3><p aria-hidden="true"><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p><span>23 found, 13 missed</span></div>
+<div><h3>124 people without</h3><p aria-hidden="true"><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p><span>108 cleared, 16 flagged by mistake</span></div></div>
+<p>Overall that is 82% accuracy and 0.82 weighted F1. But it found only 64% of the people who have autism, and for a screening tool that is the number to raise.</p></div></section>
+<section class="part"><h2>What I would change</h2><div class="prose"><p>Cross-validation said 93% and the unseen people said 82%. I balanced the training set before cutting it into folds, so an invented sample and the real ones it came from could land on opposite sides. Balancing inside each fold would give an honest estimate.</p><p>I would also choose the model by how many people it misses, not by accuracy.</p></div></section>
+<section class="suggest" id="suggest">
+  <div>
+    <h2>What would you change?</h2>
+    <p>Two places to start: how to miss fewer people who have autism, or what a clinician would need to see before trusting this.</p>
+  </div>
+  <form data-project="NeuroPredict" data-repo="O1UDAY/NeuroPredict-Autism-Classifier">
+    <label for="idea">Your suggestion</label>
+    <textarea id="idea" name="idea" rows="6" required></textarea>
+    <label for="from">Your name (optional)</label>
+    <input id="from" name="from" type="text" autocomplete="name">
+    <div class="buttons">
+      <button type="submit">Write it as an email</button>
+      <button type="button" class="quiet" data-issue>Post it on GitHub</button>
+      <button type="button" class="quiet" data-copy>Copy it</button>
+    </div>
+    <p class="form-note" role="status">This opens your email app with the suggestion filled in. You press send there.</p>
+  </form>
+</section>
+<a class="next bg-pink" href="dice-fer.html"><span>Next project</span><strong>An expression reader that ignores who you are</strong></a>
+</main>
+<footer class="contact" id="contact">
+  <h2>Write or call</h2>
+  <div class="reach">
+    <a href="mailto:meenauday391@gmail.com">meenauday391@gmail.com</a>
+    <a href="mailto:muday23@iitk.ac.in">muday23@iitk.ac.in</a>
+    <a href="tel:+919024623213">+91 90246 23213</a>
+  </div>
+  <p><a href="https://github.com/O1UDAY">GitHub</a> <a href="https://www.linkedin.com/in/uday-meena-420202314/">LinkedIn</a> <a href="../resume.pdf">Resume</a></p>
+</footer>
+<script src="../main.js"></script>
+</body>
+</html>

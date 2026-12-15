@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: uday-meena
+    runtime: static
+    branch: main
+    buildCommand: echo "No build needed"
+    staticPublishPath: .
