@@ -400,3 +400,8 @@ body.night-page .theme:hover { background: var(--moon); color: var(--night); }
   .chrome span:last-child { display: none; }
 }
 .switch { flex-wrap: wrap; }
+
+/* Projects page filter: the buttons lean towards the pointer (the rows slide to their new places in projects.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .filter button.magnet { transition: translate .3s cubic-bezier(.2, .8, .2, 1); }
+}
