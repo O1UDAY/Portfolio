@@ -410,3 +410,8 @@ body.night-page .theme:hover { background: var(--moon); color: var(--night); }
 .note.photo { right: auto; bottom: auto; }
 .note:nth-child(2) { left: 37%; top: 66%; }
 .note:nth-child(2) { left: auto; right: 2%; top: 43%; }
+
+/* Projects page filter: the buttons lean towards the pointer (the rows slide to their new places in projects.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .filter button.magnet { transition: translate .3s cubic-bezier(.2, .8, .2, 1); }
+}
