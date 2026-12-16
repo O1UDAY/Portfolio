@@ -379,18 +379,72 @@ export function start(canvas, { stops }) {
     };
   });
 
-  /* The tools: a container yard. One colour of container for each group of tools and courses, and a crane that keeps moving boxes. */
+  /* The tools: a workshop. Its wall screen shows one group at a time (languages, machine learning, data, software, courses) with the real names,
+     and a kiosk for each group out front lifts and turns while its group is on show. */
   add('tools', (g) => {
-    const R = rand(31), rows = [['marigold', 4], ['pink', 5], ['mint', 4], ['white', 4], ['grey', 5]];
+    const GROUPS = [
+      { name: 'Languages', key: 'marigold', css: '#FFB800', items: ['Python', 'C++', 'C', 'JavaScript'], size: 66 },
+      { name: 'Machine learning', key: 'pink', css: '#FFC9D4', items: ['PyTorch', 'scikit-learn', 'XGBoost', 'LightGBM', 'CatBoost'], size: 66 },
+      { name: 'Data', key: 'mint', css: '#B4E3CC', items: ['Pandas', 'NumPy', 'Matplotlib', 'Plotly'], size: 66 },
+      { name: 'Software', key: 'white', css: '#F5EEF7', items: ['Django', 'HTML', 'CSS', 'Git'], size: 66 },
+      { name: 'Courses', key: 'grey', css: '#CFC6D6', items: ['AI, machine learning and deep learning', 'Fundamentals of computing', 'Linear algebra', 'Real analysis', 'Differential equations'], size: 44, h: 64, gap: 12, y0: 112 },
+    ];
+    const HOLD = 3.8, STEP = .16;
     plaza(g, 20, 18);
-    rows.forEach(([k, cnt], r) => { for (let i = 0; i < cnt; i++) { const lv = 1 + Math.floor(R() * 3); for (let j = 0; j < lv; j++) plain(g, COL[k], (i - (cnt - 1) / 2) * 3.0, .5 + j * .98, (r - 2) * 3.1, 2.7, .9, 1.2); } });
-    [-9.2, 9.2].forEach((x) => { plain(g, 0x5B4B66, x, .5, -8, .45, 8, .45); plain(g, 0x5B4B66, x, .5, 8, .45, 8, .45); });
-    plain(g, 0x5B4B66, -9.2, 8.5, 0, .45, .45, 16.4); plain(g, 0x5B4B66, 9.2, 8.5, 0, .45, .45, 16.4);
-    const trolley = new T.Group(); g.add(trolley);
-    plain(trolley, 0x8F849A, 0, 8.9, 0, 18.8, .5, .7);
-    const load = new T.Group(); trolley.add(load);
-    plain(load, 0x24102B, 0, 5.2, 0, .12, 3.7, .12); plain(load, COL.marigold, 0, 4.3, 0, 2.7, .9, 1.2);
-    return (t) => { trolley.position.z = Math.sin(t * .32) * 6.4; load.position.x = Math.sin(t * .47) * 5.4; };
+    /* the workshop: a wide hall with a flat roof, a sign board on top and a door */
+    box(g, 'white', 0, .5, -3, 13.4, 7.6, 6);
+    plain(g, 0x8F849A, 0, 8.1, -3, 13.8, .3, 6.4);
+    plain(g, 0x24102B, 0, 8.4, -2.9, 8.6, 1.7, .3);
+    sign(g, 8.2, 1.4, 0, 9.25, -2.74, 'What I work with', '#FFB800', '#24102B', 62);
+    [-4.6, 4.6].forEach((x) => plain(g, 0x5B4B66, x, 8.4, -4.5, .8, 1.1, .8));
+    const wall = screen(g, 11.6, 5.3, 0, 4.9, .03, (c, W, H, gi = 0, shown = 99) => {
+      const G = GROUPS[gi];
+      c.fillStyle = '#17091D'; c.fillRect(0, 0, W, H);
+      say(c, G.name, 44, 62, 84, '#F5EEF7', 'left');
+      say(c, (gi + 1) + ' of ' + GROUPS.length, W - 44, 62, 40, G.css, 'right', 600);
+      const h = G.h || 76, gap = G.gap || 16; let x = 44, y = G.y0 || 132;
+      G.items.forEach((s, i) => {
+        if (i >= shown) return;
+        let size = G.size; c.font = '800 ' + size + 'px ' + FONT;
+        while (c.measureText(s).width + 52 > W - 88 && size > 30) { size -= 2; c.font = '800 ' + size + 'px ' + FONT; }
+        const w = c.measureText(s).width + 52;
+        if (x + w > W - 44 && x > 44) { x = 44; y += h + gap; }
+        c.fillStyle = G.css; pill(c, x, y, w, h, h / 2); c.fill();
+        say(c, s, x + w / 2, y + h / 2 + 3, size, '#24102B', 'center', 800);
+        x += w + gap;
+      });
+      const sw = (W - 88 - 4 * 12) / 5;
+      GROUPS.forEach((o, i) => { c.globalAlpha = i === gi ? 1 : .28; c.fillStyle = o.css; c.fillRect(44 + i * (sw + 12), H - 46, sw, 14); });
+      c.globalAlpha = 1;
+    }, [1024, 466]);
+    lit(g, 0xFFB800, 0, .5, 0.04, 1.9, 1.5, .08);
+    /* one kiosk for each group, with a small shape above it that says what the group is */
+    const kiosks = GROUPS.map((G, i) => {
+      const x = (i - 2) * 3.75, grp = new T.Group(); grp.position.set(x, 0, 4.6); g.add(grp);
+      plain(grp, COL[G.key], 0, .5, 0, 2.9, 1.5, 1.8);
+      plain(grp, 0x8F849A, 0, 2.0, 0, 3.2, .22, 2.1);
+      sign(grp, 2.7, .7, 0, 1.25, .92, G.name, '#24102B', G.css, i === 1 ? 54 : 66);
+      const icon = new T.Group(); icon.position.y = 2.4; grp.add(icon);
+      const c = COL[G.key], ball = (r, px, py, pz) => { const m = new T.Mesh(sphereGeo, flat(c)); m.scale.setScalar(r); m.position.set(px, py, pz); m.castShadow = true; icon.add(m); return m; };
+      if (i === 0) { plain(icon, c, -.6, 0, 0, .5, .9, .5); plain(icon, c, 0, 0, 0, .5, 1.5, .5); plain(icon, c, .6, 0, 0, .5, .7, .5); }
+      else if (i === 1) { ball(.5, -.42, .55, 0); ball(.5, .42, .55, 0); ball(.34, 0, .3, 0); }
+      else if (i === 2) { plain(icon, c, -.6, 0, 0, .5, .6, .5); plain(icon, c, 0, 0, 0, .5, 1.2, .5); plain(icon, c, .6, 0, 0, .5, .9, .5); }
+      else if (i === 3) { const ring = new T.Mesh(ringGeo, flat(c)); ring.scale.setScalar(.62); ring.position.y = .65; icon.add(ring); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, tooth = plain(icon, c, Math.cos(a) * .68, 0, 0, .26, .26, .3); tooth.position.set(Math.cos(a) * .68, .65 + Math.sin(a) * .68, 0); tooth.rotation.z = a; } }
+      else { plain(icon, c, 0, 0, 0, 1.5, .28, 1.1); plain(icon, c, .06, .28, 0, 1.4, .28, 1.0); plain(icon, c, -.05, .56, 0, 1.45, .28, 1.05); }
+      return { grp, icon };
+    });
+    [[-9.4, 6.4], [9.3, 6.6], [-9.2, -7.2], [9.2, -7.4]].forEach(([x, z], i) => { plain(g, 0x7A5C4A, x, .5, z, .2, .8, .2); const c = new T.Mesh(coneGeo, flat([0x5AA47F, 0x6BAE8F, 0x3F8F6B][i % 3])); c.scale.set(.9, 1.7, .9); c.position.set(x, 1.3 + .85, z); c.castShadow = true; g.add(c); });
+    let key = '', last = 0;
+    return (t) => {
+      const gi = Math.floor(t / HOLD) % GROUPS.length, tin = t % HOLD, shown = Math.floor(tin / STEP) + 1, k = gi + ':' + Math.min(shown, GROUPS[gi].items.length);
+      if (k !== key) { key = k; wall.redraw(gi, shown); }
+      const dt = Math.min(.1, t - last); last = t;
+      kiosks.forEach((o, i) => {
+        const on = i === gi;
+        o.icon.position.y += ((on ? 3.0 : 2.4) - o.icon.position.y) * Math.min(1, dt * 6);
+        if (on) o.icon.rotation.y += dt * 1.8; else o.icon.rotation.y *= 1 - Math.min(1, dt * 5);
+      });
+    };
   });
 
   /* Studying: the IIT Kanpur campus. Two wings for school (93.4% and 93.2%) and a clock tower for the degree. */
