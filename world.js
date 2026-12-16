@@ -426,7 +426,7 @@ export function start(canvas, { stops }) {
       sign(grp, 2.7, .7, 0, 1.25, .92, G.name, '#24102B', G.css, i === 1 ? 54 : 66);
       const icon = new T.Group(); icon.position.y = 2.4; grp.add(icon);
       const c = COL[G.key], ball = (r, px, py, pz) => { const m = new T.Mesh(sphereGeo, flat(c)); m.scale.setScalar(r); m.position.set(px, py, pz); m.castShadow = true; icon.add(m); return m; };
-      if (i === 0) { plain(icon, c, -.6, 0, 0, .5, .9, .5); plain(icon, c, 0, 0, 0, .5, 1.5, .5); plain(icon, c, .6, 0, 0, .5, .7, .5); }
+      if (i === 0) { [[-.35, .95, 1], [-.35, .55, -1], [.35, .95, -1], [.35, .55, 1]].forEach(([px, py, sg]) => { const arm = plain(icon, c, 0, 0, 0, .62, .15, .2); arm.position.set(px, py, 0); arm.rotation.z = sg * Math.PI / 4; }); const sl = plain(icon, c, 0, 0, 0, .13, .95, .2); sl.position.set(0, .75, 0); sl.rotation.z = -.3; } // </>
       else if (i === 1) { ball(.5, -.42, .55, 0); ball(.5, .42, .55, 0); ball(.34, 0, .3, 0); }
       else if (i === 2) { plain(icon, c, -.6, 0, 0, .5, .6, .5); plain(icon, c, 0, 0, 0, .5, 1.2, .5); plain(icon, c, .6, 0, 0, .5, .9, .5); }
       else if (i === 3) { const ring = new T.Mesh(ringGeo, flat(c)); ring.scale.setScalar(.62); ring.position.y = .65; icon.add(ring); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, tooth = plain(icon, c, Math.cos(a) * .68, 0, 0, .26, .26, .3); tooth.position.set(Math.cos(a) * .68, .65 + Math.sin(a) * .68, 0); tooth.rotation.z = a; } }

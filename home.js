@@ -42,7 +42,7 @@
   if (/[?&]flat\b/.test(location.search) || !wide.matches || calm.matches || !gl()) return;
 
   /* three.js is large, so it loads after the page has drawn. If it fails, the flat page simply stays. */
-  const go = () => import('./world.js?v=7').then((m) => {
+  const go = () => import('./world.js?v=8').then((m) => {
     document.body.classList.add('three');
     world = m.start(document.getElementById('world'), { stops: ids });
     window.__world = world;
